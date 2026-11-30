@@ -1,6 +1,6 @@
 import { SELF } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
-import { APP_ORIGIN, apiFetch, postJson, type ErrorEnvelope } from './helpers'
+import { APP_ORIGIN, apiFetch, postJson, uniqueIp, type ErrorEnvelope } from './helpers'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -73,7 +73,11 @@ describe('CSRF checks', () => {
   it('rejects a POST without an Origin with 403', async () => {
     const response = await SELF.fetch(`${APP_ORIGIN}/api/health`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Sec-Fetch-Site': 'same-origin',
+        'CF-Connecting-IP': uniqueIp(),
+      },
       body: '{}',
     })
 

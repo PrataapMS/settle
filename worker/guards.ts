@@ -1,0 +1,78 @@
+import type { RequestContext, RouteHandler, RouteTable } from './context'
+import { enforceRateLimit } from './security/limits'
+import { requireSession, sessionLogPrefix, type Session } from './security/session'
+import { reserveSpend } from './security/spend'
+
+export type ModelJob = 'frame_turn' | 'decision_turn' | 'route' | 'meta' | 'intuition'
+
+type SessionRateLimiter =
+  'RL_SESSION_TURN' | 'RL_SESSION_ROUTE' | 'RL_SESSION_META' | 'RL_SESSION_INTUITION'
+
+interface JobSpec {
+  limiter: SessionRateLimiter
+  // Fixed worst cases until P4 estimates each call from prompt size, max_tokens and model price.
+  worstCaseUsd: number
+}
+
+export const JOBS: Readonly<Record<ModelJob, JobSpec>> = {
+  frame_turn: { limiter: 'RL_SESSION_TURN', worstCaseUsd: 0.08 },
+  decision_turn: { limiter: 'RL_SESSION_TURN', worstCaseUsd: 0.08 },
+  route: { limiter: 'RL_SESSION_ROUTE', worstCaseUsd: 0.01 },
+  meta: { limiter: 'RL_SESSION_META', worstCaseUsd: 0.02 },
+  intuition: { limiter: 'RL_SESSION_INTUITION', worstCaseUsd: 0.01 },
+}
+
+export interface GuardedContext extends RequestContext {
+  session: Session
+}
+
+export interface MeteredResponse {
+  response: Response
+  // Actual upstream cost (OpenRouter `usage.cost`); 0 when nothing was generated.
+  costUsd: number
+}
+
+const GUARDED_JOB = Symbol('guardedJob')
+
+export type GuardedHandler = RouteHandler & { readonly [GUARDED_JOB]: ModelJob }
+
+/**
+ * Every model-backed endpoint must be wrapped in this (docs/10): session, per-job burst limit,
+ * then reserve the worst case in every meter and settle to the actual cost, or to 0 on failure.
+ */
+export function withGuards(
+  job: ModelJob,
+  handler: (context: GuardedContext) => Promise<MeteredResponse>,
+): GuardedHandler {
+  const guarded: RouteHandler = async (context) => {
+    const { env, config, nowMs } = context
+    const session = await requireSession(context.request, config.secrets, nowMs)
+    context.logLine.session_prefix = await sessionLogPrefix(session.id)
+    await enforceRateLimit(env[JOBS[job].limiter], session.id)
+
+    const reservation = await reserveSpend(context, session.id, JOBS[job].worstCaseUsd)
+    let metered: MeteredResponse
+    try {
+      metered = await handler({ ...context, session })
+    } catch (error) {
+      await reservation.settle(0, false)
+      throw error
+    }
+    await reservation.settle(metered.costUsd, true)
+    return metered.response
+  }
+  return Object.assign(guarded, { [GUARDED_JOB]: job })
+}
+
+export function isGuarded(handler: RouteHandler): handler is GuardedHandler {
+  return GUARDED_JOB in handler
+}
+
+export function findUnguardedRoutes(
+  routes: RouteTable,
+  unguardedAllowlist: readonly string[],
+): string[] {
+  return Object.entries(routes)
+    .filter(([path, route]) => !unguardedAllowlist.includes(path) && !isGuarded(route.handle))
+    .map(([path]) => path)
+}

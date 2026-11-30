@@ -6,10 +6,11 @@ export interface RequestLogLine {
   endpoint: string
   status: number
   latency_ms: number
+  session_prefix?: string
   error_code?: string
   error_name?: string
   error_detail?: string
-  alert?: 'misconfigured' | 'internal_error'
+  alert?: 'misconfigured' | 'internal_error' | 'settle_failed'
 }
 
 export function logRequest(line: RequestLogLine): void {

@@ -41,7 +41,7 @@ v1 is public and anonymous, and the Worker pays for every model call with Settle
 4. Every other `/api` call verifies the signature and expiry in constant time. An expired or missing cookie gives 401; the app repeats steps 1 to 3 once, silently.
 5. Minting is itself rate limited per IP (below), so solving one challenge can't produce many sessions.
 
-In development and tests, use Cloudflare's Turnstile test keys (always pass, always fail), set in `.dev.vars`.
+In development and tests, use Cloudflare's Turnstile test keys (always pass, always fail), set in `.dev.vars`. Test keys answer with hostname `example.com` and no action, so the hostname and action checks apply only outside development. With no `.dev.vars`, development falls back to the always-pass test secret and fixed local signing values; staging and production refuse to start without real secrets.
 
 ## Rate limits and spend
 
@@ -58,8 +58,8 @@ Four layers, cheapest first. All numbers are `vars` in `wrangler.jsonc` so they 
 
 How a call is metered:
 1. Before the call, reserve the worst-case cost (prompt size estimate plus `max_tokens` at the model's listed price) in the session, IP and global meters. If any would exceed its limit, refuse with 429 or 503.
-2. After the call, settle each reservation to the actual `usage.cost` (and to zero if the upstream call failed before generating). Repair calls and retries reserve again.
-3. Responses carry `RateLimit` and `Retry-After` headers; `GET /api/usage` tells the app what's left.
+2. After the call, settle each reservation to the actual `usage.cost` (and to zero if the upstream call failed before generating); a failed call doesn't use one of the day's turns. Repair calls and retries reserve again. A reservation that is never settled (the Worker died mid-call) expires after 2 minutes.
+3. Refusals carry `Retry-After`; `GET /api/usage` tells the app what's left. (The Rate Limiting binding doesn't report remaining capacity, so there is no `RateLimit` header.)
 
 The Rate Limiting binding counts per Cloudflare location and is eventually consistent, so it only smooths bursts; the Durable Objects are the exact limits. The IP hash is `HMAC(IP_HASH_SECRET, ip + utc_date)`, so it can't be reversed or linked across days.
 

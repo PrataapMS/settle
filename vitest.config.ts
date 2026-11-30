@@ -5,16 +5,23 @@ import { defineConfig } from 'vitest/config'
 
 const srcDir = fileURLToPath(new URL('./src', import.meta.url))
 
-// Worker tests use an always-pass Turnstile test key and development mode unless a test overrides env.
+// Worker tests run in development mode with Cloudflare's always-pass Turnstile test keys,
+// unless a test overrides env.
 const WORKER_TEST_BINDINGS = {
   ENVIRONMENT: 'development',
   LLM_MODE: 'live',
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+  SESSION_SECRET: 'test-session-secret-aaaaaaaaaaaaaaaaaaaaaaaaaa',
+  SESSION_SECRET_PREVIOUS: '',
+  IP_HASH_SECRET: 'test-ip-hash-secret-bbbbbbbbbbbbbbbbbbbbbbbbbb',
 }
 
 export default defineConfig({
   test: {
     restoreMocks: true,
+    // The Worker writes a log line per request; show logs only for failing tests.
+    silent: 'passed-only',
     projects: [
       {
         plugins: [react()],
