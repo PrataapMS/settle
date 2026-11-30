@@ -11,10 +11,10 @@ The foundation: a secure place to run the app, and answers to the riskiest quest
 - ✅ Project scaffold: React, TypeScript and Vite
 - ✅ CI, CodeQL, secret scanning and Dependabot on every change
 - ✅ Public repository with protected `main` and release tags
-- ⏳ Themed UI kit: four themes (Midnight, Light, Dark, Paper)
-- ⏳ Lint, unit and end-to-end test tooling
-- ⏳ Cloudflare Worker serving the app with a strict security baseline
-- ⏳ Sessions, rate limits and daily budgets for AI calls
+- ✅ Themed UI kit: four themes (Midnight, Light, Dark, Paper)
+- ✅ Lint, unit and end-to-end test tooling
+- ✅ Cloudflare Worker serving the app with a strict security baseline
+- ✅ Sessions, rate limits and daily budgets for AI calls
 - ⏳ Spikes: reliable structured output, the gateway on staging, a fast turn checker
 
 ## P1 · Decision engine ⏳
