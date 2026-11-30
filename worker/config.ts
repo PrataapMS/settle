@@ -25,23 +25,50 @@ const VarsSchema = z
         message: 'model ids must be unique',
       }),
     LIMITS: LimitsSchema,
-    JEV_API_KEY: z.string().optional(),
   })
   .refine((vars) => vars.LLM_MODE === 'live' || vars.ENVIRONMENT === 'development', {
     message: 'mock mode is only allowed in development',
     path: ['LLM_MODE'],
   })
 
+// 32 random bytes in base64 is 44 characters; anything much shorter is not a real secret.
+const strongSecret = z.string().min(32, 'is shorter than 32 characters')
+
+const SecretsSchema = z.object({
+  TURNSTILE_SECRET_KEY: z.string().min(1, 'is not set'),
+  SESSION_SECRET: strongSecret,
+  SESSION_SECRET_PREVIOUS: strongSecret.optional(),
+  IP_HASH_SECRET: strongSecret,
+  JEV_API_KEY: z.string().min(1).optional(),
+})
+
+// Lets `pnpm dev:mock` run with no .dev.vars. Never used outside development, and the
+// Turnstile key is Cloudflare's public always-pass test secret.
+const DEVELOPMENT_SECRET_DEFAULTS = {
+  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+  SESSION_SECRET: 'development-only-session-signing-value-0001',
+  IP_HASH_SECRET: 'development-only-ip-hashing-value-000000001',
+}
+
 export type Model = z.infer<typeof ModelSchema>
 export type Limits = z.infer<typeof LimitsSchema>
+export type Environment = z.infer<typeof VarsSchema>['ENVIRONMENT']
+
+export interface Secrets {
+  turnstileSecretKey: string
+  sessionSecret: string
+  sessionSecretPrevious: string | undefined
+  ipHashSecret: string
+}
 
 export interface AppConfig {
-  environment: z.infer<typeof VarsSchema>['ENVIRONMENT']
+  environment: Environment
   llmMode: z.infer<typeof VarsSchema>['LLM_MODE']
   turnstileSiteKey: string
   models: readonly Model[]
   limits: Limits
   jevAvailable: boolean
+  secrets: Secrets
 }
 
 // Lists only the failing setting names, never values, so it is safe to log.
@@ -53,18 +80,39 @@ export class ConfigError extends Error {
   }
 }
 
+// `.dev.vars` and Wrangler both deliver unset secrets as empty strings.
+function withoutEmptyValues(record: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== ''))
+}
+
 export function loadConfig(env: Env): AppConfig {
-  const parsed = VarsSchema.safeParse(env)
-  if (!parsed.success) {
-    throw new ConfigError(parsed.error.issues)
+  const vars = VarsSchema.safeParse(env)
+  if (!vars.success) {
+    throw new ConfigError(vars.error.issues)
   }
-  const vars = parsed.data
+
+  const providedSecrets = withoutEmptyValues({ ...env })
+  const secretSource =
+    vars.data.ENVIRONMENT === 'development'
+      ? { ...DEVELOPMENT_SECRET_DEFAULTS, ...providedSecrets }
+      : providedSecrets
+  const secrets = SecretsSchema.safeParse(secretSource)
+  if (!secrets.success) {
+    throw new ConfigError(secrets.error.issues)
+  }
+
   return {
-    environment: vars.ENVIRONMENT,
-    llmMode: vars.LLM_MODE,
-    turnstileSiteKey: vars.TURNSTILE_SITE_KEY,
-    models: vars.MODEL_ALLOWLIST,
-    limits: vars.LIMITS,
-    jevAvailable: Boolean(vars.JEV_API_KEY),
+    environment: vars.data.ENVIRONMENT,
+    llmMode: vars.data.LLM_MODE,
+    turnstileSiteKey: vars.data.TURNSTILE_SITE_KEY,
+    models: vars.data.MODEL_ALLOWLIST,
+    limits: vars.data.LIMITS,
+    jevAvailable: secrets.data.JEV_API_KEY !== undefined,
+    secrets: {
+      turnstileSecretKey: secrets.data.TURNSTILE_SECRET_KEY,
+      sessionSecret: secrets.data.SESSION_SECRET,
+      sessionSecretPrevious: secrets.data.SESSION_SECRET_PREVIOUS,
+      ipHashSecret: secrets.data.IP_HASH_SECRET,
+    },
   }
 }

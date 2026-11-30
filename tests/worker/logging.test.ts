@@ -1,9 +1,10 @@
 import { env } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import worker from '../../worker/index'
-import { APP_ORIGIN, IncomingRequest } from './helpers'
+import { APP_ORIGIN, IncomingRequest, uniqueIp } from './helpers'
 
 const MARKER = 'MARKER-7f3a-private-message-text'
+const CLIENT_IP = '203.0.113.77'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -24,7 +25,7 @@ describe('request logging', () => {
 
     await worker.fetch(
       new IncomingRequest(`${APP_ORIGIN}/api/health`, {
-        headers: { 'Sec-Fetch-Site': 'same-origin' },
+        headers: { 'Sec-Fetch-Site': 'same-origin', 'CF-Connecting-IP': uniqueIp() },
       }),
       env,
     )
@@ -39,21 +40,41 @@ describe('request logging', () => {
     })
   })
 
-  it('never logs message text, paths, headers or bodies', async () => {
+  it('never logs message text, paths, headers, cookies, IPs or bodies', async () => {
     const logs = captureLogs()
     const requests = [
+      new IncomingRequest(`${APP_ORIGIN}/api/usage`, {
+        headers: {
+          'Sec-Fetch-Site': 'same-origin',
+          Cookie: `__Host-settle_sid=${MARKER}`,
+          'CF-Connecting-IP': CLIENT_IP,
+        },
+      }),
       new IncomingRequest(`${APP_ORIGIN}/api/${MARKER}`, {
         method: 'POST',
-        headers: { Origin: APP_ORIGIN, 'Content-Type': 'application/json', 'X-Note': MARKER },
+        headers: {
+          Origin: APP_ORIGIN,
+          'Content-Type': 'application/json',
+          'X-Note': MARKER,
+          'CF-Connecting-IP': CLIENT_IP,
+        },
         body: JSON.stringify({ text: MARKER }),
       }),
       new IncomingRequest(`${APP_ORIGIN}/api/health`, {
         method: 'POST',
-        headers: { Origin: APP_ORIGIN, 'Content-Type': 'application/json' },
+        headers: {
+          Origin: APP_ORIGIN,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': CLIENT_IP,
+        },
         body: `{"text": "${MARKER}`,
       }),
       new IncomingRequest(`${APP_ORIGIN}/api/health?q=${MARKER}`, {
-        headers: { 'Sec-Fetch-Site': 'same-origin', Cookie: `sid=${MARKER}` },
+        headers: {
+          'Sec-Fetch-Site': 'same-origin',
+          Cookie: `__Host-settle_sid=${MARKER}`,
+          'CF-Connecting-IP': CLIENT_IP,
+        },
       }),
     ]
 
@@ -61,6 +82,8 @@ describe('request logging', () => {
       await worker.fetch(request, env)
     }
 
-    expect(logs().join('\n')).not.toContain(MARKER)
+    const output = logs().join('\n')
+    expect(output).not.toContain(MARKER)
+    expect(output).not.toContain(CLIENT_IP)
   })
 })

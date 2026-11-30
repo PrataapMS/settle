@@ -4,13 +4,19 @@ export const REQUEST_ID_HEADER = 'X-Request-Id'
 
 export type ErrorCode =
   | 'invalid_json'
+  | 'invalid_request'
+  | 'session_required'
   | 'forbidden'
+  | 'challenge_failed'
   | 'not_found'
   | 'method_not_allowed'
   | 'too_large'
   | 'unsupported_media_type'
+  | 'rate_limited'
+  | 'quota_exhausted'
   | 'internal_error'
   | 'service_unavailable'
+  | 'budget_exhausted'
 
 interface ApiErrorOptions {
   retryAfterS?: number
