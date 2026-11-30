@@ -22,6 +22,9 @@ updates:
       # Held on 4.x for @cloudflare/vitest-pool-workers (D20)
       - dependency-name: vitest
         update-types: ['version-update:semver-major']
+      # jest-dom 8 requires Vitest 5
+      - dependency-name: '@testing-library/jest-dom'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

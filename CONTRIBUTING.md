@@ -16,6 +16,7 @@ Thanks for helping. Settle is maintained by one person, so small, focused change
 
    ```sh
    pnpm lint && pnpm typecheck && pnpm test
+   pnpm test:e2e    # UI changes; first run: pnpm exec playwright install chromium
    pnpm check:kit   # if you touched the engine, schemas or fixtures
    ```
 

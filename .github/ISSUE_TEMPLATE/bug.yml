@@ -1,8 +1,8 @@
 name: Bug
 description: Something behaves differently from the docs or the fixtures
-title: "Bug: "
-labels: ["bug"]
-projects: ["PrataapMS/2"]
+title: 'Bug: '
+labels: ['bug']
+projects: ['PrataapMS/2']
 body:
   - type: markdown
     attributes:

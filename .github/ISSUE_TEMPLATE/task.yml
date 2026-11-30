@@ -1,8 +1,8 @@
 name: Task
 description: Work that is not already a plan task (a follow-up, a deferral, an extra step)
-title: "<id or area> <title>"
-labels: ["type:task"]
-projects: ["PrataapMS/2"]
+title: '<id or area> <title>'
+labels: ['type:task']
+projects: ['PrataapMS/2']
 body:
   - type: input
     id: parent
