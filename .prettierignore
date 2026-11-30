@@ -1,0 +1,17 @@
+# Generated or canonical content: formatting would change meaning or fight the generator.
+pnpm-lock.yaml
+dist
+coverage
+playwright-report
+test-results
+.wrangler
+src/components/ui
+src/theme/tokens.css
+fixtures
+schemas
+design
+docs
+prompts
+evals
+plan
+*.md
