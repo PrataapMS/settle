@@ -7,6 +7,7 @@ test-results
 .wrangler
 src/components/ui
 src/theme/tokens.css
+worker/worker-configuration.d.ts
 fixtures
 schemas
 design

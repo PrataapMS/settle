@@ -1,0 +1,66 @@
+// Settle Worker: serves the app's static assets and /api/*.
+// Only non-secret settings live here. Secrets go through `wrangler secret put` (docs/12).
+// Wrangler does not inherit vars or bindings into environments, so each environment repeats them.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "settle",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  // Preview URLs would expose unreviewed code running with real keys.
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      // The Worker writes its own metadata-only line per request; the platform line would add headers.
+      "invocation_logs": false,
+    },
+    "redact_query_string": true,
+  },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "LLM_MODE": "live",
+    // Set to the production Turnstile widget's public site key before the first production deploy.
+    "TURNSTILE_SITE_KEY": "",
+    "MODEL_ALLOWLIST": [
+      { "id": "anthropic/claude-sonnet-5.5", "label": "Claude Sonnet 5.5" },
+      { "id": "anthropic/claude-haiku-5.5", "label": "Claude Haiku 5.5" },
+    ],
+    "LIMITS": {
+      "session_daily_calls": 40,
+      "session_daily_usd": 0.75,
+      "ip_daily_usd": 2,
+      "global_daily_usd": 5,
+      "global_monthly_usd": 25,
+    },
+  },
+  "env": {
+    "staging": {
+      "name": "settle-staging",
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "LLM_MODE": "live",
+        // Set to the staging Turnstile widget's public site key before the first staging deploy.
+        "TURNSTILE_SITE_KEY": "",
+        "MODEL_ALLOWLIST": [
+          { "id": "anthropic/claude-sonnet-5.5", "label": "Claude Sonnet 5.5" },
+          { "id": "anthropic/claude-haiku-5.5", "label": "Claude Haiku 5.5" },
+        ],
+        "LIMITS": {
+          "session_daily_calls": 40,
+          "session_daily_usd": 0.75,
+          "ip_daily_usd": 2,
+          "global_daily_usd": 1,
+          "global_monthly_usd": 5,
+        },
+      },
+    },
+  },
+}

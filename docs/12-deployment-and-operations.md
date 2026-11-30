@@ -8,7 +8,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
 |---|---|---|---|---|---|
 | Local, mock | (in Vite) | `localhost:5173` | `pnpm dev:mock` | none | n/a |
 | Local, live | (in Vite) | `localhost:5173` | `pnpm dev` | development key, $5 limit | $1 a day |
-| Staging | `settle-staging` | `settle-staging.<account>.workers.dev` | manually, by the maintainer (`pnpm wrangler deploy --env staging`) | development key | $1 a day, $5 a month |
+| Staging | `settle-staging` | `settle-staging.<account>.workers.dev` | manually, by the maintainer (`pnpm build:staging && pnpm wrangler deploy`) | development key | $1 a day, $5 a month |
 | Production | `settle` | `settle.<account>.workers.dev` | major release tags `vX.0.0`, after approval | production key, monthly limit ≥ global monthly budget | $5 a day, $25 a month |
 
 - Each environment has its own Turnstile widget (hostname bound) and its own secrets.
@@ -17,7 +17,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
 
 ## Configuration
 
-`wrangler.jsonc` holds everything that is not secret. Bindings are not inherited by environments in Wrangler, so each environment repeats them. Sketch (P0.4 writes the real file):
+`wrangler.jsonc` holds everything that is not secret. Bindings are not inherited by environments in Wrangler, so each environment repeats them. `MODEL_ALLOWLIST` and `LIMITS` are JSON values; `worker/config.ts` validates every var with Zod and answers 503 (`alert=misconfigured`) if one is invalid, the Turnstile site key is empty, or mock mode is set outside development. The Vite plugin picks the environment at build time (`CLOUDFLARE_ENV=staging`). The shape, with bindings added in later phases:
 
 ```jsonc
 {
@@ -46,7 +46,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
 }
 ```
 
-Check the exact keys against Cloudflare's current Wrangler docs in P0.4; the shape above is the intent.
+The file in the repo is the source of truth; the sketch above shows where later bindings go.
 
 ## Secrets
 

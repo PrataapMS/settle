@@ -188,7 +188,7 @@ function verifyChain(log: LogEntry[]): Promise<{ ok: true } | { ok: false; seq: 
 
 ## Error handling
 
-The Worker answers every error with `{error: {code, message, retry_after_s?}}` and never forwards upstream bodies, stack traces or headers.
+The Worker answers every error with `{error: {code, message, retry_after_s?}}` and never forwards upstream bodies, stack traces or headers. Every `/api` response carries an `X-Request-Id` header that matches the Worker's log line, so a user can quote it.
 
 | Failure | HTTP | Behaviour in the browser |
 |---|---|---|

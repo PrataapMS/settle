@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.worker.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.worker-tests.tsbuildinfo",
+    "types": [
+      "./worker/worker-configuration.d.ts",
+      "vite/client",
+      "@cloudflare/vitest-plugin/types"
+    ]
+  },
+  "include": ["tests/worker"],
+  "exclude": ["tests/worker/build-assets.ts"]
+}
