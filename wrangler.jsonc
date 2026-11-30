@@ -26,8 +26,8 @@
   "vars": {
     "ENVIRONMENT": "production",
     "LLM_MODE": "live",
-    // Set to the production Turnstile widget's public site key before the first production deploy.
-    "TURNSTILE_SITE_KEY": "",
+    // Public site key of the "settle-production" widget (settle.prataap-one.workers.dev).
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGaRhz42rng1XnZM",
     "MODEL_ALLOWLIST": [
       { "id": "anthropic/claude-sonnet-5.5", "label": "Claude Sonnet 5.5" },
       { "id": "anthropic/claude-haiku-5.5", "label": "Claude Haiku 5.5" },
@@ -98,8 +98,8 @@
       "vars": {
         "ENVIRONMENT": "staging",
         "LLM_MODE": "live",
-        // Set to the staging Turnstile widget's public site key before the first staging deploy.
-        "TURNSTILE_SITE_KEY": "",
+        // Public site key of the "settle-staging" widget (settle-staging.prataap-one.workers.dev).
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAGaRhYCyY4TSPn4f",
         "MODEL_ALLOWLIST": [
           { "id": "anthropic/claude-sonnet-5.5", "label": "Claude Sonnet 5.5" },
           { "id": "anthropic/claude-haiku-5.5", "label": "Claude Haiku 5.5" },
