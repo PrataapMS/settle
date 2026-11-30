@@ -30,6 +30,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pnpm install --frozen-lockfile
+      - name: Check generated Worker types are current
+        run: pnpm cf-typegen --check
+        env:
+          WRANGLER_SEND_METRICS: 'false'
       - run: pnpm run --if-present lint
       - run: pnpm typecheck
       - run: pnpm run --if-present test
@@ -37,6 +41,10 @@ jobs:
       - run: pnpm build
       - name: Scan build output for secrets
         run: pnpm scan:dist
+      - name: Check the Worker deploys (dry run, no credentials)
+        run: pnpm exec wrangler deploy --dry-run
+        env:
+          WRANGLER_SEND_METRICS: 'false'
 
   e2e:
     name: End-to-end (Playwright, axe)

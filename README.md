@@ -128,9 +128,9 @@ pnpm dev
 
 Open http://localhost:5173.
 
-> **Project status:** Settle is being built phase by phase (see the [roadmap](ROADMAP.md)). Today `pnpm dev` serves the starter shell. A no-key mock mode (`pnpm dev:mock`) and live mode with your own development key arrive in phase 0.
+> **Project status:** Settle is being built phase by phase (see the [roadmap](ROADMAP.md)). Today the Worker serves a theme preview page plus `/api/health` and `/api/config`; use `pnpm dev:mock` until the model endpoints land.
 
-### Live mode (from phase 0.4)
+### Live mode
 
 Copy `.dev.vars.example` to `.dev.vars` and add a development OpenRouter key with a low credit limit. The file is gitignored and is read only by the local Worker; the key never reaches the browser.
 
@@ -138,14 +138,14 @@ Copy `.dev.vars.example` to `.dev.vars` and add a development OpenRouter key wit
 
 | Command | What it does | Available |
 |---|---|---|
-| `pnpm dev` | Dev server (from P0.4: the Worker runs inside Vite with live models) | now |
+| `pnpm dev` | Dev server with the Worker running inside Vite, live models (needs `.dev.vars`) | now |
 | `pnpm build` | Type-check and build for production | now |
 | `pnpm typecheck` | TypeScript project check | now |
 | `pnpm check:kit` | Reference engine selftest, golden fixture checks, hash vectors | now |
-| `pnpm dev:mock` | Dev server with fixture-driven mock models, no keys needed | P0.4 |
-| `pnpm lint` | ESLint, including the architecture import rules | P0.3 |
-| `pnpm test` | Unit, golden, schema parity, component and Worker security tests | P0.3 |
-| `pnpm test:e2e` | Playwright end-to-end flows with axe accessibility checks | P0.3 |
+| `pnpm dev:mock` | Dev server with fixture-driven mock models, no keys needed | now |
+| `pnpm lint` | ESLint (including the architecture import rules) and Prettier | now |
+| `pnpm test` | Unit, component and Worker security tests (golden and schema parity from P1) | now |
+| `pnpm test:e2e` | Playwright end-to-end flows with axe and CSP checks | now |
 | `pnpm eval` | Router and scenario evals against live models (costs credits) | P6 |
 
 ## Project structure
@@ -153,7 +153,7 @@ Copy `.dev.vars.example` to `.dev.vars` and add a development OpenRouter key wit
 ```
 settle/
 ├── src/            the browser app: core engine (pure TS), api client, storage, features, UI
-├── worker/         the Cloudflare Worker: /api gateway, security guards, LLM calls   (from P0.4)
+├── worker/         the Cloudflare Worker: /api gateway, security guards, LLM calls
 ├── prompts/        system prompts the Worker sends to the model
 ├── schemas/        JSON Schemas for structured model output
 ├── fixtures/       golden conversations and expected states: the engine's spec

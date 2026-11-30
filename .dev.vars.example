@@ -1,0 +1,15 @@
+# Copy to .dev.vars (gitignored) for `pnpm dev`. `pnpm dev:mock` needs none of these.
+# Each environment has its own values; staging and production use `wrangler secret put`.
+
+# OpenRouter development key with a $5 credit limit.
+OPENROUTER_API_KEY=
+# Optional; leave empty to use the model router.
+JEV_API_KEY=
+# Turnstile test secret that always passes: 1x0000000000000000000000000000000AA
+TURNSTILE_SECRET_KEY=
+# 32 random bytes, base64: openssl rand -base64 32
+SESSION_SECRET=
+# Previous SESSION_SECRET during a rotation; empty otherwise.
+SESSION_SECRET_PREVIOUS=
+# 32 random bytes, base64: openssl rand -base64 32
+IP_HASH_SECRET=
