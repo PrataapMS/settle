@@ -3,6 +3,8 @@ export const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "script-src 'self' https://challenges.cloudflare.com",
   "style-src 'self'",
+  // Sonner and Radix's scroll lock inject <style> elements at runtime; scripts stay locked down.
+  "style-src-elem 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
   "connect-src 'self'",

@@ -8,9 +8,26 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { Progress } from '@/components/ui/progress'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTheme } from '@/theme/theme-context'
+import { toast } from 'sonner'
 import { THEMES, THEME_LABELS, type Theme } from '@/theme/themes'
 
 // Placeholder page until the app shell lands: shows the core components under each theme.
@@ -20,7 +37,12 @@ export function ThemePreview() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Settle theme preview</h1>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold">Settle theme preview</h1>
+          <p className="text-muted-foreground text-sm">
+            Sample components for checking the four themes. Nothing on this page is live yet.
+          </p>
+        </div>
         <ToggleGroup
           type="single"
           variant="outline"
@@ -62,6 +84,40 @@ export function ThemePreview() {
           <Button variant="outline">Copy</Button>
           <Button variant="ghost">Expand all</Button>
           <Button variant="destructive">Clear local data</Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Overlays</CardTitle>
+          <CardDescription>Toasts, dialogs and sheets under the production CSP.</CardDescription>
+        </CardHeader>
+        <CardFooter className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => toast('Copied to the clipboard')}>
+            Show toast
+          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">Open dialog</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Review the frame</DialogTitle>
+                <DialogDescription>Options, criteria and weights appear here.</DialogDescription>
+              </DialogHeader>
+            </DialogContent>
+          </Dialog>
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline">Open sheet</Button>
+            </SheetTrigger>
+            <SheetContent side="left">
+              <SheetHeader>
+                <SheetTitle>Decisions</SheetTitle>
+                <SheetDescription>Your saved decisions appear here.</SheetDescription>
+              </SheetHeader>
+            </SheetContent>
+          </Sheet>
         </CardFooter>
       </Card>
     </main>
