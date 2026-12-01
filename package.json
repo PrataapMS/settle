@@ -21,6 +21,8 @@
     "test:golden": "vitest run --project golden",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "eval": "vitest run --config evals/vitest.config.ts",
+    "eval:scenarios": "vitest run --config evals/vitest.config.ts evals/run.ts",
     "eval:router": "vitest run --config evals/vitest.config.ts evals/router.eval.ts",
     "check:kit": "python3 -I tools/reference_engine.py --selftest && python3 -I tools/reference_engine.py --check fixtures/rent-or-buy/conversation.json fixtures/rent-or-buy/expected && python3 -I tools/reference_engine.py --check fixtures/rent-or-buy-edits/conversation.json fixtures/rent-or-buy-edits/expected && node tools/check_hashes.mjs fixtures/canonical-vectors.json",
     "scan:dist": "node tools/scan_dist.mjs dist/client",

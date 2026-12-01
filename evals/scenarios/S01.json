@@ -1,0 +1,49 @@
+{
+  "id": "S01",
+  "title": "Rent or buy, full path",
+  "messages": [
+    "Help me decide between renting a house or buying a house?",
+    "Let's say renting is good, but purchasing is also possible as there is enough savings for it.",
+    "Hmm, okay",
+    "We'd stay at least 7 years; both our jobs are in Pune. Comparable 3BHK rent is ₹42,000 a month. The flat is ₹1.1 Cr; the bank quoted 8.5% for 20 years with 20% down. After down payment and closing we'd still have 8 months of expenses. Household gross income is ₹3.6 L a month.",
+    "/transparency"
+  ],
+  "expect": [
+    {
+      "after": 1,
+      "route": "new_decision",
+      "applied": true,
+      "state_v": 1
+    },
+    {
+      "after": 2,
+      "route": "adds_evidence",
+      "applied": true,
+      "state_v": 2
+    },
+    {
+      "after": 3,
+      "route": "too_vague",
+      "applied": false,
+      "state_v": 2
+    },
+    {
+      "after": 4,
+      "route": "adds_evidence",
+      "applied": true,
+      "state_v": 3,
+      "leader": "rent"
+    },
+    {
+      "after": 4,
+      "ceiling": "prepare",
+      "max_invariant_failures": 0
+    },
+    {
+      "after": 5,
+      "route": "meta",
+      "applied": false,
+      "state_v": 3
+    }
+  ]
+}

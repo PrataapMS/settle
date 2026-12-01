@@ -11,7 +11,7 @@
 | Worker and security | Vitest with `@cloudflare/vitest-pool-workers` (runs in `workerd` with real Durable Object and rate-limit bindings) | Every `/api` endpoint: Zod rejection, size caps, origin and content-type checks, session mint and verify (Turnstile test keys), 401/403/413/415/429/503 paths, quota reserve and settle, global budget cut-off, concurrency, security headers on assets and API, no secret or message text in responses or log calls, mock refuses to run in production | Every PR |
 | End to end | Playwright | Full flows with a mock reasoner and router (fixture-driven): golden path, clarify, meta, rewind, export and import, themes; axe accessibility checks in all four themes | Every PR (mock), nightly (live, optional) |
 | Router eval | `pnpm eval:router` (Vitest, live model; `ROUTER_EVAL_MODEL` to compare) | `fixtures/router-cases.json` through the full routing path (`ruleRouter` for "/" messages first, then Jev or the fallback model) | Before changing router prompt or model |
-| Scenario evals | Node script | `evals/scenarios.md` against the live stack | Before release; after any prompt or model change |
+| Scenario evals | `pnpm eval:scenarios` (Vitest, live models; `LLM_MODE=mock` for a free harness check) | `evals/scenarios/*.json` through `app/turn.ts` and the real Worker | Before release; after any prompt or model change |
 
 ## Golden tests: how
 
@@ -42,11 +42,14 @@ Scope: the golden-path test (P3.2) replays the main fixture through the UI. The 
 
 ## Eval harness
 
-`evals/run.ts` (Node, `pnpm eval`):
-1. Loads scenario files from `evals/scenarios/*.json`.
-2. Drives `app/turn.ts` headlessly with the real Router and Reasoner, and an in-memory Dexie (`fake-indexeddb`).
-3. Checks the expectations and records route accuracy, schema failures before and after repair, invariant failures, guard findings, latency and cost.
-4. Writes `evals/reports/<date>-<model>-<prompt versions>.json` plus a one-screen Markdown summary.
+`evals/run.ts` (`pnpm eval` runs the router eval and then this; `pnpm eval:scenarios` runs only this):
+1. Loads scenario files from `evals/scenarios/*.json` (`EVAL_SCENARIOS=S01,S03` picks some).
+2. Starts a dev server in-process (or uses `EVAL_BASE_URL`), so every call goes through the real Worker: origin check, session (Turnstile test keys), limits, prompts and repair. Each scenario is a fresh browser with its own session cookie and client IP.
+3. Drives `app/turn.ts` headlessly with an in-memory Dexie (`fake-indexeddb`), as the UI would: proposed frames are accepted, rewinds confirmed, low-confidence prompts left unanswered. `EVAL_MODEL` picks a reasoning model from the allowlist.
+4. Checks the expectations and records route accuracy, first-attempt failures (schema or invariants, then repaired) and failures after repair, invariant failures, guard findings, latency per call type and cost.
+5. Writes `evals/reports/<date>-<model>-<prompt versions>.json` plus a one-screen Markdown summary. With `LLM_MODE=mock` the Worker answers from the fixture (free); those reports end in `-mock` and are not committed.
+
+The harness logic (`evals/lib`) has unit tests in `pnpm test`, run against the mock gateway.
 
 Pass bar for release: router accuracy ≥ 90%; no non-applied message routed as applied above 0.7; 0 invariant failures after repair; schema failures before repair < 5%; S01 to S12 all pass.
 
