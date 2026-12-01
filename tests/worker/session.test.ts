@@ -116,9 +116,16 @@ describe('session cookie checks (GET /api/usage)', () => {
     expect(await errorCode(response)).toBe('session_required')
   })
 
+  // Always a different character, so the tampered token never equals the original. The
+  // signature's last base64 character has unused bits, so it is changed further in.
+  const flip = (char = '') => (char === 'x' ? 'y' : 'x')
+
   it.each([
-    ['a changed signature', (token: string) => `${token.slice(0, -2)}AA`],
-    ['a changed session id', (token: string) => `x${token.slice(1)}`],
+    [
+      'a changed signature',
+      (token: string) => `${token.slice(0, -5)}${flip(token.at(-5))}${token.slice(-4)}`,
+    ],
+    ['a changed session id', (token: string) => `${flip(token[0])}${token.slice(1)}`],
     [
       'a later expiry',
       (token: string) => token.replace(/\.(\d+)\./, (_m, s: string) => `.${Number(s) + 1}.`),
