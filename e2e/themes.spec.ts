@@ -14,4 +14,15 @@ test.describe('themes', () => {
       expect(violations).toEqual([])
     })
   }
+
+  test('the chosen theme survives a reload', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('radio', { name: 'Paper' }).click()
+    await expect(page.locator('html')).toHaveClass(/theme-paper/)
+
+    await page.reload()
+
+    await expect(page.locator('html')).toHaveClass(/theme-paper/)
+    await expect(page.getByRole('radio', { name: 'Paper' })).toHaveAttribute('aria-checked', 'true')
+  })
 })

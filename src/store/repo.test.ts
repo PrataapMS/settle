@@ -1,4 +1,3 @@
-import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ReplayError } from '@/core/replay'
 import type { State } from '@/core/schema'

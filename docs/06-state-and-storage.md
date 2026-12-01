@@ -50,7 +50,7 @@ What the model receives each turn (`{{STATE_JSON}}`): the state minus `invariant
 db.version(1).stores({
   decisions: 'id, updated_at, title',          // { id, title, created_at, updated_at, state (cache), archived }
   log: '[decision_id+seq], decision_id, kind',  // LogEntry
-  ui: 'key',                                    // { key: 'settings', theme, density, follow_latest, open_sections, model, jev_enabled, ... }
+  ui: 'key',                                    // { key: 'settings', value: { theme, density, follow_latest, open_sections, split, model, jev_enabled } }
   telemetry: '++id, decision_id, at',           // optional diagnostics
   checks: '[decision_id+v+i], decision_id'       // next-72h checklist ticks (UI-only, not part of the decision log)
 });
