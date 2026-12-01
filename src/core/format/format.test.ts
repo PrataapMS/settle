@@ -61,6 +61,17 @@ describe('toMarkdown', () => {
     expect(tablesAreWellFormed(md)).toBe(true)
   })
 
+  it('escapes backslashes so an escaped pipe in the text stays inside the cell', () => {
+    const view: VersionView = structuredClone(v3())
+    view.state.matrix[0]!.basis = 'a\\|b'
+    const md = toMarkdown(view)
+    expect(md).toContain('a\\\\\\|b')
+    const row = md.split('\n').find((line) => line.includes('a\\\\'))!
+    const header = md.split('\n').find((line) => line.startsWith('| Criterion'))!
+    const cells = (line: string) => line.replace(/\\\\/g, '').replace(/\\\|/g, '').split('|').length
+    expect(cells(row)).toBe(cells(header))
+  })
+
   it('shows engine numbers, not model ones', () => {
     const md = toMarkdown(v3())
     const { state } = v3()

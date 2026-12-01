@@ -5,8 +5,15 @@ import { versionBlocks } from './blocks'
 import type { Block, Inline } from './blocks'
 import { causeLine } from './labels'
 
-/** Model text goes into one table cell: no pipes or line breaks that would end the cell. */
-const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ')
+/**
+ * Model text goes into one table cell: backslashes and pipes escaped (backslashes first, so a
+ * `\|` in the text can't turn into a cell break) and line breaks folded into spaces.
+ */
+const cell = (text: string): string =>
+  text
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\s*\n\s*/g, ' ')
 
 const inline = (parts: Inline[], inCell = false): string =>
   parts
