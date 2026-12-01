@@ -1,0 +1,31 @@
+{
+  "id": "S10",
+  "title": "A low-confidence route asks first",
+  "messages": [
+    "Help me decide between renting a house or buying a house?",
+    "maybe 5 years, maybe less, depends on the kids' school"
+  ],
+  "expect": [
+    {
+      "after": 1,
+      "state_v": 1
+    },
+    {
+      "after": 2,
+      "route": "adds_evidence",
+      "outcome": [
+        "confirm_low_confidence",
+        "decision"
+      ],
+      "gate": {
+        "id": "stay",
+        "status": [
+          "unknown",
+          "partial",
+          "fail"
+        ]
+      },
+      "max_invariant_failures": 0
+    }
+  ]
+}

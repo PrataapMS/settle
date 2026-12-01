@@ -1,4 +1,4 @@
-import { APPLIED_ROUTES, type State } from '@/core/schema'
+import { APPLIED_ROUTES, Ceiling, type State } from '@/core/schema'
 import type { CallKind, CallRecord, ScenarioRun, StepResult } from './harness'
 import type { Expectation, Scenario } from './scenario'
 
@@ -33,6 +33,24 @@ function findGate(state: State, wanted: string) {
   )
 }
 
+const CEILINGS = Ceiling.options
+
+/** A metric by exact id, else by an id with that word in it (`emi` finds `emi_month`). */
+function findMetric(state: State, wanted: string): number | null | undefined {
+  if (wanted in state.metrics) return state.metrics[wanted]
+  const key = Object.keys(state.metrics).find((k) => k.split('_').includes(wanted))
+  return key === undefined ? undefined : state.metrics[key]
+}
+
+function readField(state: State, field: string): unknown {
+  if (field === 'ceiling') return state.ceiling
+  if (field === 'frame_version') return state.frame_version
+  if (field === 'weights') {
+    return state.frame.criteria.map((c) => `${c.id}=${c.weight}`).join(', ')
+  }
+  return findMetric(state, field.slice('metric:'.length))
+}
+
 function checkOne(expectation: Expectation, steps: readonly StepResult[]): string[] {
   const { after } = expectation
   const step = steps[after - 1]
@@ -43,9 +61,17 @@ function checkOne(expectation: Expectation, steps: readonly StepResult[]): strin
       problems.push(`${key} expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`)
     }
   }
+  const expectOneOf = (key: string, want: string | string[] | undefined, got: unknown) => {
+    if (want === undefined) return
+    const allowed = Array.isArray(want) ? want : [want]
+    if (!allowed.includes(got as string)) {
+      problems.push(`${key} expected ${allowed.map((w) => JSON.stringify(w)).join(' or ')}, got ${JSON.stringify(got)}`)
+    }
+  }
   const state = step.state
+  const before = steps[after - 2]?.state ?? null
 
-  expectEqual('outcome', expectation.outcome, step.outcome)
+  expectOneOf('outcome', expectation.outcome, step.outcome)
   expectEqual('route', expectation.route, step.route)
   expectEqual('applied', expectation.applied, step.applied)
   expectEqual('state_v', expectation.state_v, state?.v ?? null)
@@ -56,9 +82,37 @@ function checkOne(expectation: Expectation, steps: readonly StepResult[]): strin
     expectation.pending_frame_proposal,
     state ? state.pending_frame_proposal !== null : null,
   )
+  expectEqual('cause', expectation.cause, state?.cause ?? null)
+  expectEqual('base_v', expectation.base_v, state?.base_v ?? null)
+  if (expectation.superseded) {
+    expectEqual(
+      'superseded',
+      JSON.stringify(expectation.superseded),
+      JSON.stringify(state?.superseded ?? null),
+    )
+  }
+  if (expectation.ceiling_at_most) {
+    const at = state ? CEILINGS.indexOf(state.ceiling) : -1
+    if (at < 0 || at > CEILINGS.indexOf(expectation.ceiling_at_most)) {
+      problems.push(`ceiling expected at most "${expectation.ceiling_at_most}", got ${JSON.stringify(state?.ceiling ?? null)}`)
+    }
+  }
+  if (expectation.min_gates !== undefined && (state?.gates.length ?? 0) < expectation.min_gates) {
+    problems.push(`gates expected at least ${expectation.min_gates}, got ${state?.gates.length ?? 0}`)
+  }
+  if (expectation.proposal_has) {
+    const list = state?.pending_frame_proposal?.[expectation.proposal_has] ?? []
+    if (list.length === 0) problems.push(`pending proposal has no ${expectation.proposal_has}`)
+  }
+  for (const field of expectation.unchanged ?? []) {
+    const read = (s: State | null) => (s ? readField(s, field) : undefined)
+    if (!state || !before || read(state) !== read(before)) {
+      problems.push(`${field} expected unchanged ${JSON.stringify(read(before) ?? null)}, got ${JSON.stringify(read(state) ?? null)}`)
+    }
+  }
   if (expectation.gate) {
     const gate = state ? findGate(state, expectation.gate.id) : undefined
-    expectEqual(`gate ${expectation.gate.id}`, expectation.gate.status, gate?.status ?? null)
+    expectOneOf(`gate ${expectation.gate.id}`, expectation.gate.status, gate?.status ?? null)
   }
   if (expectation.leader !== undefined) {
     const top = state ? leader(state) : null

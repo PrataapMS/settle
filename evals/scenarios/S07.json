@@ -1,0 +1,29 @@
+{
+  "id": "S07",
+  "title": "A protective gate failing caps the ceiling",
+  "messages": [
+    "Help me decide between renting a house or buying a house?",
+    "The flat costs ₹1.2 crore. We'd put 20% down and take the rest as a loan at 8.5% over 20 years, so the EMI is about ₹83,000. Maintenance and property tax add about ₹7,000 a month. Our combined take-home income is ₹2 lakh a month, and a comparable flat rents for ₹40,000."
+  ],
+  "expect": [
+    {
+      "after": 1,
+      "route": "new_decision",
+      "applied": true,
+      "state_v": 1
+    },
+    {
+      "after": 2,
+      "route": "adds_evidence",
+      "applied": true,
+      "state_v": 2,
+      "gate": {
+        "id": "afford",
+        "status": "fail"
+      },
+      "ceiling_at_most": "simulate",
+      "leader": "rent",
+      "max_invariant_failures": 0
+    }
+  ]
+}

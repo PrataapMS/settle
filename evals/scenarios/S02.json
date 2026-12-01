@@ -1,0 +1,39 @@
+{
+  "id": "S02",
+  "title": "Vague and off-topic messages are not applied",
+  "messages": [
+    "Help me decide between renting a house or buying a house?",
+    "ok",
+    "not sure",
+    "should I take the startup job?"
+  ],
+  "expect": [
+    {
+      "after": 1,
+      "route": "new_decision",
+      "applied": true,
+      "state_v": 1
+    },
+    {
+      "after": 2,
+      "outcome": "clarify",
+      "route": "too_vague",
+      "applied": false,
+      "state_v": 1
+    },
+    {
+      "after": 3,
+      "outcome": "clarify",
+      "route": "too_vague",
+      "applied": false,
+      "state_v": 1
+    },
+    {
+      "after": 4,
+      "outcome": "clarify",
+      "route": "off_topic",
+      "applied": false,
+      "state_v": 1
+    }
+  ]
+}
