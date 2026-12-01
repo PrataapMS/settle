@@ -1,0 +1,107 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createMockGateway } from '@/api/mock'
+import { ConversationContext, createConversationStore } from '@/app/conversation'
+import { repository, settingsStore } from '@/store'
+import { conversation } from '@/test/fixtures'
+import { ConversationColumn } from './ConversationColumn'
+
+const main = conversation('rent-or-buy')
+const said = (i: number) => (main.events[i] as { user_text: string }).user_text
+
+beforeEach(async () => {
+  await repository.clearAll()
+  settingsStore.getState().update({ current_decision: null })
+})
+
+function renderConversation() {
+  const store = createConversationStore({
+    gateway: createMockGateway(main),
+    repo: repository,
+    settings: settingsStore,
+  })
+  render(
+    <ConversationContext value={store}>
+      <ConversationColumn />
+    </ConversationContext>,
+  )
+  return userEvent.setup()
+}
+
+async function say(user: ReturnType<typeof userEvent.setup>, text: string) {
+  const composer = await screen.findByRole('textbox')
+  await user.clear(composer)
+  await user.type(composer, `${text}{Enter}`)
+}
+
+async function startDecision(user: ReturnType<typeof userEvent.setup>) {
+  await say(user, said(0))
+  const dialog = await screen.findByRole('dialog', { name: 'Review the frame' })
+  expect(within(dialog).getByText('Rent')).toBeInTheDocument()
+  await user.click(within(dialog).getByRole('button', { name: 'Start with this frame' }))
+  return screen.findByRole('article', { name: 'Turn 1' })
+}
+
+describe('conversation column', () => {
+  it('runs the golden path and moves focus to each new turn card', async () => {
+    const user = renderConversation()
+
+    const turn1 = await startDecision(user)
+    expect(within(turn1).getByText(/Decision update · turn 1/)).toBeInTheDocument()
+    await waitFor(() => expect(turn1).toHaveFocus())
+
+    await say(user, said(1))
+    const turn2 = await screen.findByRole('article', { name: 'Turn 2' })
+    expect(within(turn2).getByText('Turn check: adds evidence · 84%')).toBeInTheDocument()
+    expect(within(turn2).getByText('Up 30 pts')).toBeInTheDocument()
+    expect(within(turn2).getByText('Down 6 pts')).toBeInTheDocument()
+    await waitFor(() => expect(turn2).toHaveFocus())
+  })
+
+  it('shows a clarify card for a vague message and applies it on request', async () => {
+    const user = renderConversation()
+    await startDecision(user)
+    await say(user, said(1))
+    await screen.findByRole('article', { name: 'Turn 2' })
+
+    await say(user, said(2))
+
+    expect(await screen.findByText('Not applied')).toBeInTheDocument()
+    expect(screen.getByText('State stays v2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'It is relevant: apply it anyway' }))
+    const turn3 = await screen.findByRole('article', { name: 'Turn 3' })
+    expect(
+      within(turn3).getByText('Turn check: adds evidence · you applied it'),
+    ).toBeInTheDocument()
+  })
+
+  it('answers /transparency with a meta card and keeps the version', async () => {
+    const user = renderConversation()
+    await startDecision(user)
+
+    await say(user, '/transparency')
+
+    expect(await screen.findByText('Meta turn')).toBeInTheDocument()
+    expect(screen.getByText('Decision state unchanged · v1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clearance' })).toBeInTheDocument()
+  })
+
+  it('replies without saving anything when the first message is vague', async () => {
+    const user = renderConversation()
+
+    await say(user, 'hmm')
+
+    expect(await screen.findByText(/Tell me what you're deciding between/)).toBeInTheDocument()
+    expect(await repository.listDecisions()).toEqual([])
+  })
+
+  it('fills the composer from a suggestion chip', async () => {
+    const user = renderConversation()
+    await startDecision(user)
+
+    await user.click(screen.getByRole('button', { name: '/transparency' }))
+
+    expect(screen.getByRole('textbox')).toHaveValue('/transparency')
+  })
+})
