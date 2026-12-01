@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { STATUS_LABEL } from '@/core/format'
+import { ImportDecision } from './ImportDecision'
 import { cn } from '@/lib/utils'
 import { repository, settingsStore, useDecisions, useSettings } from '@/store'
 
@@ -64,6 +65,7 @@ export function DecisionsSheet() {
           <Button onClick={() => openDecision(null)}>
             <PlusIcon /> New decision
           </Button>
+          <ImportDecision onDone={() => setOpen(false)} />
           <nav
             aria-label="On this device"
             className="flex min-h-0 flex-1 flex-col gap-1 overflow-auto"
