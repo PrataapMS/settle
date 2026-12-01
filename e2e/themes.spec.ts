@@ -51,7 +51,7 @@ test('the phone layout switches between conversation and decision', async ({ pag
   const view = page.getByRole('radiogroup', { name: 'View' })
 
   await view.getByRole('radio', { name: 'Decision' }).click()
-  await expect(page.getByRole('region', { name: 'Decision panel' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Decision panel' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Conversation' })).toHaveCount(0)
 
   await view.getByRole('radio', { name: 'Conversation' }).click()
