@@ -18,7 +18,7 @@ export interface ConversationDeps {
   settings: SettingsStore
   now?: () => string
   newDecisionId?: () => string
-  /** Epoch ms, for retry countdowns. */
+  /** Epoch ms, for retry countdowns and telemetry. */
   clock?: () => number
 }
 
@@ -86,6 +86,7 @@ export function createConversationStore({
       repo,
       now,
       newDecisionId,
+      clock,
       model: () => settings.getState().model,
       onStage: (stage) => {
         const pending = get().pending

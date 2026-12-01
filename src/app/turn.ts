@@ -15,6 +15,7 @@ import type {
   TurnPair,
 } from '@/core/schema'
 import { APPLIED_ROUTES } from '@/core/schema'
+import type { CallTelemetry, TelemetryCall } from '@/store/db'
 import type { Repository } from '@/store/repo'
 
 // One user message end to end (docs/02, "One user message, end to end"). Nothing is written
@@ -29,6 +30,8 @@ export interface TurnDeps {
   /** The user's local time, ISO 8601 with offset; called once per entry written. */
   now: () => string
   newDecisionId: () => string
+  /** Epoch ms, for telemetry: when each model call starts and how long it takes. */
+  clock: () => number
   /** The chosen reasoning model, if any (settings). */
   model?: () => string | null
   /** Progress for the pending card: the turn check, the model call, then the engine's checks. */
@@ -43,6 +46,8 @@ export interface PendingFrame {
   route: LoggedRoute
   output: FrameTurnOutput
   meta: CallMeta
+  /** The route and frame calls, stored once the frame is accepted. */
+  telemetry: CallTelemetry[]
 }
 
 export type TurnOutcome =
@@ -123,6 +128,7 @@ export function createTurnRunner({
   repo,
   now,
   newDecisionId,
+  clock,
   model,
   onStage = () => {},
 }: TurnDeps) {
@@ -131,6 +137,49 @@ export function createTurnRunner({
     return { ...(chosen ? { model: chosen } : {}), ...(signal ? { signal } : {}) }
   }
   const append = (decisionId: string, event: NewEntry) => repo.appendEntry(decisionId, event)
+
+  /** Runs one model call and adds its telemetry row to `rows`. */
+  async function timed<T extends { meta: CallMeta }>(
+    call: TelemetryCall,
+    rows: CallTelemetry[],
+    request: () => Promise<T>,
+  ): Promise<T> {
+    const at = clock()
+    const result = await request()
+    const { model: callModel, usage } = result.meta
+    rows.push({
+      call,
+      at,
+      model: callModel,
+      prompt_tokens: usage.prompt_tokens,
+      completion_tokens: usage.completion_tokens,
+      cost: usage.cost,
+      latency_ms: clock() - at,
+    })
+    return result
+  }
+
+  /** Stores telemetry rows; they are diagnostics, so a failed write never fails the turn. */
+  async function keep(decisionId: string, rows: readonly CallTelemetry[]): Promise<void> {
+    if (rows.length === 0) return
+    try {
+      await repo.addTelemetry(decisionId, rows)
+    } catch {
+      // Dropped: the decision itself is already stored.
+    }
+  }
+
+  /** A model call on a stored decision, with its telemetry row written straight away. */
+  async function tracked<T extends { meta: CallMeta }>(
+    decisionId: string,
+    call: TelemetryCall,
+    request: () => Promise<T>,
+  ): Promise<T> {
+    const rows: CallTelemetry[] = []
+    const result = await timed(call, rows, request)
+    await keep(decisionId, rows)
+    return result
+  }
 
   async function load(decisionId: string) {
     const loaded = await repo.loadDecision(decisionId)
@@ -148,13 +197,8 @@ export function createTurnRunner({
   ): Promise<TurnOutcome> {
     const { state, log } = await load(decisionId)
     onStage('reasoning')
-    const result = await gateway.decisionTurn(
-      text,
-      state.frame,
-      state,
-      recentTurns(log),
-      route,
-      callOpts(signal),
+    const result = await tracked(decisionId, 'decision', () =>
+      gateway.decisionTurn(text, state.frame, state, recentTurns(log), route, callOpts(signal)),
     )
     const failed = async (reason: string, prose: string | null): Promise<TurnOutcome> => ({
       kind: 'failed',
@@ -207,14 +251,26 @@ export function createTurnRunner({
     ): Promise<TurnOutcome> {
       const text = rawText.trim()
       if (decisionId === null) {
+        // No decision exists yet, so these rows wait in the pending frame until it is accepted.
+        const telemetry: CallTelemetry[] = []
         onStage('checking')
-        const routed = await gateway.route(text, { no_decision: true }, signal)
+        const routed = await timed('route', telemetry, () =>
+          gateway.route(text, { no_decision: true }, signal),
+        )
         if (routed.route !== 'new_decision') return { kind: 'too_vague' }
         onStage('reasoning')
-        const result = await gateway.frameTurn(text, callOpts(signal))
+        const result = await timed('frame', telemetry, () =>
+          gateway.frameTurn(text, callOpts(signal)),
+        )
         if (!result.ok) return { kind: 'not_started', reason: result.reason, prose: result.prose }
         onStage('validating')
-        const pending = { text, route: logged(routed), output: result.output, meta: result.meta }
+        const pending: PendingFrame = {
+          text,
+          route: logged(routed),
+          output: result.output,
+          meta: result.meta,
+          telemetry,
+        }
         const problem = firstTurnProblem(pending)
         if (problem)
           return { kind: 'not_started', reason: problem, prose: result.output.record.reply }
@@ -237,10 +293,14 @@ export function createTurnRunner({
 
       const { state, log } = await load(decisionId)
       onStage('checking')
-      const routed = await gateway.route(text, routeContext(state, log), signal)
+      const routed = await tracked(decisionId, 'route', () =>
+        gateway.route(text, routeContext(state, log), signal),
+      )
       const route = logged(routed)
       if (routed.route === 'meta') {
-        const { answer } = await gateway.meta(text, state, signal)
+        const { answer } = await tracked(decisionId, 'meta', () =>
+          gateway.meta(text, state, signal),
+        )
         const next = await append(decisionId, { kind: 'meta', at: now(), user_text: text, route })
         return { kind: 'meta', state: next, command: null, answer }
       }
@@ -275,6 +335,7 @@ export function createTurnRunner({
         events.push({ kind: 'frame_edit', at: now(), changes })
       }
       await repo.createDecision(decisionId, events)
+      await keep(decisionId, pending.telemetry)
       return decisionId
     },
 

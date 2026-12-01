@@ -31,15 +31,40 @@ function clock(times: readonly string[]): () => string {
   }
 }
 
+/** Epoch ms that advance 250 ms per reading, so every call takes 250 ms. */
+function ticker(): () => number {
+  let t = 1_000_000
+  return () => (t += 250)
+}
+
 function runner(overrides: Partial<TurnDeps> = {}) {
   return createTurnRunner({
     gateway: createMockGateway(main),
     repo,
     now: clock(main.events.map((e) => e.at)),
     newDecisionId: () => main.decision_id,
+    clock: ticker(),
     ...overrides,
   })
 }
+
+/** The mock gateway with a price on every call: 100 prompt tokens, 10 completion, $0.01. */
+function priced(gateway: Gateway): Gateway {
+  const usage = { prompt_tokens: 100, completion_tokens: 10, cost: 0.01 }
+  const withUsage = <T extends { meta: { usage: unknown } }>(result: T): T => ({
+    ...result,
+    meta: { ...result.meta, model: 'test/model', usage },
+  })
+  return {
+    ...gateway,
+    route: async (...args) => withUsage(await gateway.route(...args)),
+    frameTurn: async (...args) => withUsage(await gateway.frameTurn(...args)),
+    decisionTurn: async (...args) => withUsage(await gateway.decisionTurn(...args)),
+    meta: async (...args) => withUsage(await gateway.meta(...args)),
+  }
+}
+
+const telemetry = () => db.telemetry.orderBy('id').toArray()
 
 const userText = (i: number) => (main.events[i] as { user_text: string }).user_text
 
@@ -265,5 +290,92 @@ describe('turn orchestrator', () => {
 
     expect(outcome.answer).toBeTruthy()
     expect(outcome.state.v).toBe(1)
+  })
+
+  describe('telemetry', () => {
+    it('writes a row per model call, holding the first two until the frame is accepted', async () => {
+      const gateway = createMockGateway(main)
+      const metaRoute: Gateway = {
+        ...gateway,
+        route: async (text, ctx) => {
+          const routed = await gateway.route(text, ctx)
+          return text.startsWith('Why') ? { ...routed, route: 'meta' } : routed
+        },
+      }
+      const turns = runner({ gateway: priced(metaRoute) })
+
+      const review = expectKind(await turns.send(userText(0), null), 'frame_review')
+      expect(await telemetry()).toEqual([])
+      const id = await turns.confirmFrame(review.pending)
+      await turns.send(userText(1), id)
+      await turns.send('Why is risk so high?', id)
+      await turns.send('/transparency', id)
+
+      const rows = await telemetry()
+      expect(rows.map((row) => row.call)).toEqual([
+        'route',
+        'frame',
+        'route',
+        'decision',
+        'route',
+        'meta',
+      ])
+      expect(rows[0]).toEqual({
+        id: 1,
+        decision_id: id,
+        call: 'route',
+        at: 1_000_250,
+        model: 'test/model',
+        prompt_tokens: 100,
+        completion_tokens: 10,
+        cost: 0.01,
+        latency_ms: 250,
+      })
+      expect(rows.every((row) => row.decision_id === id && row.latency_ms === 250)).toBe(true)
+    })
+
+    it('drops the held rows when no decision starts', async () => {
+      const gateway = createMockGateway(main)
+      const broken: Gateway = {
+        ...gateway,
+        frameTurn: async (text, opts) => {
+          const result = await gateway.frameTurn(text, opts)
+          if (result.ok) result.output.frame.criteria[0]!.weight += 15
+          return result
+        },
+      }
+
+      await runner().send('hmm', null)
+      await runner({ gateway: broken }).send(userText(0), null)
+
+      expect(await telemetry()).toEqual([])
+    })
+
+    it('records a failed decision turn, which still cost a call', async () => {
+      const gateway = createMockGateway({ events: main.events.slice(0, 1) })
+      const turns = runner({ gateway: priced(gateway) })
+      const id = await start(turns)
+
+      await turns.send('We would stay at least seven years here.', id)
+
+      expect((await telemetry()).map((row) => [row.call, row.cost])).toEqual([
+        ['route', 0.01],
+        ['frame', 0.01],
+        ['route', 0.01],
+        ['decision', 0.01],
+      ])
+    })
+
+    it('never fails a turn when telemetry cannot be stored', async () => {
+      const turns = runner({
+        repo: {
+          ...repo,
+          addTelemetry: () => Promise.reject(new Error('quota')),
+        },
+      })
+      const id = await start(turns)
+
+      expectKind(await turns.send(userText(1), id), 'decision')
+    })
   })
 })
