@@ -1,4 +1,5 @@
 import type { RouteTable } from './context'
+import { postMeta } from './endpoints/meta'
 import { getHealth, getPublicConfig } from './endpoints/public'
 import { postRoute } from './endpoints/route'
 import { createSession } from './endpoints/session'
@@ -19,6 +20,7 @@ export const ROUTES: RouteTable = {
   '/api/session': { method: 'POST', handle: createSession },
   '/api/usage': { method: 'GET', handle: getUsage },
   '/api/route': { method: 'POST', handle: postRoute },
+  '/api/meta': { method: 'POST', handle: postMeta },
   '/api/frame-turn': { method: 'POST', handle: postFrameTurn },
   '/api/decision-turn': { method: 'POST', handle: postDecisionTurn },
 }
