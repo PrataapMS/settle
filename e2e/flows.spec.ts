@@ -149,6 +149,23 @@ test('importing a decision that is already here asks to replace it', async ({ pa
   await expect(page.getByText('Decision state v1')).toBeVisible()
 })
 
+test('a very long message wraps instead of widening the page', async ({ page }) => {
+  await start(page)
+  const unbroken = 'x'.repeat(1500)
+
+  await say(page, `${unbroken} and more words after it`)
+  await expect(page.getByText(/^x{1500} and more/).first()).toBeVisible()
+
+  const overflow = await page.evaluate(() => {
+    const column = document.querySelector('section[aria-label="Conversation"]')!
+    return {
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      column: column.scrollWidth - column.clientWidth,
+    }
+  })
+  expect(overflow).toEqual({ page: 0, column: 0 })
+})
+
 for (const theme of THEMES) {
   test(`a populated decision has no serious axe violations in ${theme}`, async ({ page }) => {
     await page.getByRole('radio', { name: theme }).click()

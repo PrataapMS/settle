@@ -87,7 +87,7 @@ export function DecisionsSheet() {
                   row.id === current && 'bg-accent',
                 )}
               >
-                <span className="text-sm font-medium">{row.title}</span>
+                <span className="text-sm font-medium wrap-anywhere">{row.title}</span>
                 <span className="font-mono text-xs text-muted-foreground">
                   v{row.state.v} · {STATUS_LABEL[row.state.status]}
                 </span>
