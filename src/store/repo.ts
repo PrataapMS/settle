@@ -32,6 +32,30 @@ export function createRepository(db: SettleDb) {
     return decisionLog(db, decisionId).toArray()
   }
 
+  /** Appends one entry and caches the new state; returns that state. */
+  async function appendEntry(decisionId: string, event: NewEntry): Promise<State> {
+    const log = await readLog(decisionId)
+    if (log.length === 0) throw new Error(`appendEntry: no decision ${decisionId}`)
+    // Hashing is async Web Crypto, which would end an IndexedDB transaction, so the entry is
+    // built first and the transaction checks the chain head hasn't moved meanwhile.
+    const entry = await chainEntry(log, decisionId, event)
+    const { state } = replay([...log, entry])
+
+    await db.transaction('rw', db.decisions, db.log, async () => {
+      const head = await decisionLog(db, decisionId).last()
+      if (head?.hash !== entry.prev_hash) {
+        throw new ConflictError(`Decision ${decisionId} changed; reload it.`)
+      }
+      await db.log.add(entry)
+      await db.decisions.update(decisionId, {
+        title: state.title,
+        updated_at: at(entry),
+        state,
+      })
+    })
+    return state
+  }
+
   return {
     /** Starts a decision from its first entries (the frame-turn decision, plus a frame edit). */
     async createDecision(decisionId: string, events: readonly NewEntry[]): Promise<State> {
@@ -57,28 +81,14 @@ export function createRepository(db: SettleDb) {
       return state
     },
 
-    /** Appends one entry and caches the new state; returns that state. */
-    async appendEntry(decisionId: string, event: NewEntry): Promise<State> {
-      const log = await readLog(decisionId)
-      if (log.length === 0) throw new Error(`appendEntry: no decision ${decisionId}`)
-      // Hashing is async Web Crypto, which would end an IndexedDB transaction, so the entry is
-      // built first and the transaction checks the chain head hasn't moved meanwhile.
-      const entry = await chainEntry(log, decisionId, event)
-      const { state } = replay([...log, entry])
+    appendEntry,
 
-      await db.transaction('rw', db.decisions, db.log, async () => {
-        const head = await decisionLog(db, decisionId).last()
-        if (head?.hash !== entry.prev_hash) {
-          throw new ConflictError(`Decision ${decisionId} changed; reload it.`)
-        }
-        await db.log.add(entry)
-        await db.decisions.update(decisionId, {
-          title: state.title,
-          updated_at: at(entry),
-          state,
-        })
-      })
-      return state
+    /**
+     * Restores version `toV` as a new version (docs/06, Rewind); the next turn builds on it. The
+     * engine refuses a later, missing or superseded version with `ReplayError`.
+     */
+    rewind(decisionId: string, toV: number, at: string): Promise<State> {
+      return appendEntry(decisionId, { kind: 'rewind', at, to_v: toV })
     },
 
     /** Loads a decision; rebuilds the cached state when it is invalid or behind the log's head. */
@@ -108,6 +118,28 @@ export function createRepository(db: SettleDb) {
       await db.transaction('rw', [db.decisions, db.log, db.checks, db.telemetry], () =>
         deleteDecisionData(db, decisionId),
       )
+    },
+
+    /** Indexes of the ticked next-72h items of version `v`, in order. */
+    async checkedItems(decisionId: string, v: number): Promise<number[]> {
+      const rows = await db.checks.where('decision_id').equals(decisionId).toArray()
+      return rows
+        .filter((row) => row.v === v)
+        .map((row) => row.i)
+        .sort((a, b) => a - b)
+    },
+
+    /** Ticks or unticks one next-72h item; returns whether it is now ticked. */
+    async toggleCheck(decisionId: string, v: number, i: number): Promise<boolean> {
+      return db.transaction('rw', db.checks, async () => {
+        const key: [string, number, number] = [decisionId, v, i]
+        if (await db.checks.get(key)) {
+          await db.checks.delete(key)
+          return false
+        }
+        await db.checks.add({ decision_id: decisionId, v, i })
+        return true
+      })
     },
 
     exportDecision: (decisionId: string, options: ExportOptions) =>
