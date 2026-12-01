@@ -169,7 +169,7 @@ Start with [docs/README.md](docs/README.md) for a guided index.
 
 ## Roadmap
 
-Settle is built in phases, from the core engine up to a public release. The decision engine (P1), local storage (P2) and the full app (P3) are done; the current focus is **P4: live AI**.
+Settle is built in phases, from the core engine up to a public release. The decision engine (P1), local storage (P2), the full app (P3) and live AI (P4) are done; the current focus is **P6: evals and polish**.
 
 | Phase | You get | Status |
 |---|---|---|
@@ -177,9 +177,9 @@ Settle is built in phases, from the core engine up to a public release. The deci
 | P1 | The decision engine, exact and testable | ✅ Done |
 | P2 | Your decisions saved locally, export and import, rewind | ✅ Done |
 | P3 | The full app: conversation, decision panel, frame review | ✅ Done |
-| P4 | Real conversations with live AI models | 🚧 In progress |
+| P4 | Real conversations with live AI models | ✅ Done |
 | P5 | Faster, cheaper turn checks | Planned |
-| P6 | Scenario evals, offline PWA, polish | Planned |
+| P6 | Scenario evals, offline PWA, polish | 🚧 In progress |
 | P7 | Security review and **v1.0.0** | Planned |
 
 See [ROADMAP.md](ROADMAP.md) for the features in each phase, and the [issues](https://github.com/PrataapMS/settle/issues) for what's being worked on now.
