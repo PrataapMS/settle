@@ -15,17 +15,18 @@ The foundation: a secure place to run the app, and answers to the riskiest quest
 - ✅ Lint, unit and end-to-end test tooling
 - ✅ Cloudflare Worker serving the app with a strict security baseline
 - ✅ Sessions, rate limits and daily budgets for AI calls
-- ⏳ Spikes: reliable structured output, the gateway on staging, a fast turn checker
+- ✅ Spike: reliable structured output from AI models
+- ⏳ Spikes: the gateway on staging, a fast turn checker
 
-## P1 · Decision engine ⏳
+## P1 · Decision engine ✅
 
 The pure TypeScript engine that owns every number, so a confident tone can never move a score.
 
-- Scores, totals, gates, evidence strength and the action ceiling
-- A safe formula language for metrics such as EMI or price-to-rent
-- Checks every AI turn must pass before it counts
-- An append-only log with a tamper-evident hash chain
-- Copy a decision as Markdown or formatted HTML
+- ✅ Scores, totals, gates, evidence strength and the action ceiling
+- ✅ A safe formula language for metrics such as EMI or price-to-rent
+- ✅ Checks every AI turn must pass before it counts
+- ✅ An append-only log with a tamper-evident hash chain
+- ✅ Copy a decision as Markdown or formatted HTML
 
 ## P2 · Your data, on your device ⏳
 
