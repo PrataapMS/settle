@@ -59,7 +59,7 @@ export function UserBubble({
 }) {
   return (
     <div className="flex justify-end">
-      <div className="max-w-[82%] rounded-lg border bg-user-bubble px-4 py-3 max-lg:max-w-full">
+      <div className="max-w-[82%] min-w-0 rounded-lg border bg-user-bubble px-4 py-3 wrap-anywhere max-lg:max-w-full">
         <Eyebrow className="mb-1">{eyebrow}</Eyebrow>
         <p className={cn('whitespace-pre-line', mono && 'font-mono')}>{text}</p>
       </div>
@@ -87,7 +87,7 @@ export function ReplyCard({ text, muted = false }: { text: string; muted?: boole
   return (
     <div
       className={cn(
-        'flex flex-col gap-2.5 rounded-lg border bg-card px-4.5 py-3.5',
+        'flex flex-col gap-2.5 rounded-lg border bg-card px-4.5 py-3.5 wrap-anywhere',
         muted && 'text-muted-foreground',
       )}
     >
