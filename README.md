@@ -144,7 +144,8 @@ Copy `.dev.vars.example` to `.dev.vars` and add a development OpenRouter key wit
 | `pnpm check:kit` | Reference engine selftest, golden fixture checks, hash vectors | now |
 | `pnpm dev:mock` | Dev server with fixture-driven mock models, no keys needed | now |
 | `pnpm lint` | ESLint (including the architecture import rules) and Prettier | now |
-| `pnpm test` | Unit, component and Worker security tests (golden and schema parity from P1) | now |
+| `pnpm test` | Unit, component, golden, schema parity and Worker security tests | now |
+| `pnpm test:golden` | Golden fixtures only: the engine replays each fixture and must match the reference engine | now |
 | `pnpm test:e2e` | Playwright end-to-end flows with axe and CSP checks | now |
 | `pnpm eval` | Router and scenario evals against live models (costs credits) | P6 |
 

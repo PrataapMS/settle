@@ -18,6 +18,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:golden": "vitest run --project golden",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check:kit": "python3 -I tools/reference_engine.py --selftest && python3 -I tools/reference_engine.py --check fixtures/rent-or-buy/conversation.json fixtures/rent-or-buy/expected && python3 -I tools/reference_engine.py --check fixtures/rent-or-buy-edits/conversation.json fixtures/rent-or-buy-edits/expected && node tools/check_hashes.mjs fixtures/canonical-vectors.json",

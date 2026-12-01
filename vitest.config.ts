@@ -34,6 +34,11 @@ export default defineConfig({
         },
       },
       {
+        // Golden fixtures (docs/09): the engine against the reference engine's expected files.
+        resolve: { alias: { '@/core': `${srcDir}/core` } },
+        test: { name: 'golden', environment: 'node', include: ['tests/golden/**/*.test.ts'] },
+      },
+      {
         plugins: [
           cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc' },
