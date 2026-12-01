@@ -17,6 +17,9 @@
     },
     {
       "path": "./tsconfig.worker-tests.json"
+    },
+    {
+      "path": "./tsconfig.golden.json"
     }
   ]
 }

@@ -23,6 +23,7 @@ Full list (some scripts land in later phases; check `package.json`):
 | `pnpm dev` | Vite dev server with the Worker running in `workerd`, live models (needs `.dev.vars`) |
 | `pnpm dev:mock` | Same, with the Worker in `LLM_MODE=mock` (no keys needed) |
 | `pnpm test` | Vitest: unit, golden, schema parity, components |
+| `pnpm test:golden` | Golden fixtures only (engine replay against `fixtures/*/expected`) |
 | `pnpm test:e2e` | Playwright with the mock LLM, plus axe checks |
 | `pnpm eval` | Router and scenario evals against live models (costs credits) |
 | `pnpm lint` / `pnpm typecheck` | ESLint, `tsc -b` |
