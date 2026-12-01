@@ -46,12 +46,13 @@ Everything works end to end: conversation, decision panel, frame review and loca
 - ✅ Review and edit the decision frame before it's applied
 - ✅ Keyboard friendly, checked with axe in all four themes, desktop and phone
 
-## P4 · Live AI 🚧
+## P4 · Live AI ✅
 
-- Real conversations through Settle's own server; no key ever reaches your browser
-- Every AI reply validated against strict schemas, with one repair attempt
-- Messages that don't move the decision never change it
+- ✅ Real conversations through Settle's own server; no key ever reaches your browser
+- ✅ Every AI reply validated against strict schemas, with one repair attempt
+- ✅ Messages that don't move the decision never change it
 - ✅ Slash commands, usage meters and clear limit messages
+- ✅ Per-call cost and latency kept locally for diagnostics
 
 ## P5 · Faster turn checks ⏳
 
@@ -59,12 +60,12 @@ Everything works end to end: conversation, decision panel, frame review and loca
 - A guard that keeps off-topic content out of the record
 - An optional intuition check that never changes scores
 
-## P6 · Evals and polish ⏳
+## P6 · Evals and polish 🚧
 
 - Twelve end-to-end scenarios that must pass before release
 - Installable PWA: open and export your decisions offline
 - Prediction reminders and starter templates for common decisions
-- Fast with hundreds of decisions; graceful empty and edge states
+- ✅ Fast with hundreds of decisions; graceful empty and edge states
 
 ## P7 · Release ⏳
 
