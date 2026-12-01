@@ -32,7 +32,7 @@ OpenRouter · TypeSafe Jev · Turnstile siteverify
 | Hosting and API | Cloudflare Workers with static assets, on `*.workers.dev` | One Worker serves the app and `/api`; free plan (`12-deployment-and-operations.md`) |
 | Dev server | Vite with `@cloudflare/vite-plugin` | Runs the Worker in `workerd` inside `pnpm dev`, so dev and production run the same code |
 | Abuse control | Turnstile, Workers Rate Limiting bindings, Durable Objects (`QuotaDO`, `BudgetDO`) | Public, anonymous v1; details in `10-security-and-privacy.md` |
-| Reasoning model | OpenRouter chat completions with `response_format: json_schema`, called by the Worker | Model chosen from a server-side allowlist; default `anthropic/claude-sonnet-5.5` |
+| Reasoning model | OpenRouter chat completions with `response_format: json_schema`, called by the Worker | Model chosen from a server-side allowlist; default `google/gemini-3.8-flash` |
 | Turn check | Jev (TypeSafe), fallback: small model via OpenRouter, both called by the Worker | Behind one `Router` interface; Jev only if spike S3 meets its bar |
 | Hashing | Web Crypto SHA-256 over canonical JSON (RFC 8785 style) | See `04-engine-rules.md` |
 | Tests | Vitest (unit, golden), Testing Library (components), `@cloudflare/vitest-pool-workers` (Worker, in `workerd`), Playwright (end to end) | |
