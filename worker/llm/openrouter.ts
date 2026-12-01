@@ -167,8 +167,9 @@ async function attemptOnce(
 
   let raw: unknown = undefined
   try {
-    raw = await response.json()
+    raw = JSON.parse(await readBody(response, signal))
   } catch (error) {
+    // A broken or invalid body is malformed below; the deadline is the caller's timeout.
     if (signal.aborted) throw error
   }
   const result = UpstreamResponse.safeParse(raw)
@@ -201,6 +202,36 @@ async function attemptOnce(
     return { ok: false, reason: 'no_content', content: null, usage }
   }
   return { ok: true, content, usage }
+}
+
+/**
+ * Reads the body, rejecting when the deadline fires. OpenRouter sends the headers at once and
+ * keep-alive whitespace until the model finishes, and the fetch signal doesn't stop a body read.
+ */
+async function readBody(response: Response, signal: AbortSignal): Promise<string> {
+  const reader = (response.body as ReadableStream<Uint8Array> | null)?.getReader()
+  if (!reader) return ''
+  let onAbort = () => {}
+  const aborted = new Promise<never>((_resolve, reject) => {
+    onAbort = () => {
+      reader.cancel().catch(() => undefined)
+      reject(new Error('aborted'))
+    }
+  })
+  aborted.catch(() => undefined)
+  if (signal.aborted) onAbort()
+  signal.addEventListener('abort', onAbort, { once: true })
+  try {
+    const decoder = new TextDecoder()
+    let text = ''
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), aborted])
+      if (done) return text + decoder.decode()
+      text += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    signal.removeEventListener('abort', onAbort)
+  }
 }
 
 function errorForStatus(status: number, logLine: RequestLogLine): Error {

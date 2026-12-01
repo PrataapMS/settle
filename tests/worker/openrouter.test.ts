@@ -77,6 +77,24 @@ const hang: Upstream = (init) =>
     init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
   })
 
+// Headers at once, then keep-alive whitespace and no end: the body read ignores the fetch signal.
+function stalledBody(): { upstream: Upstream; cancelled: () => boolean } {
+  let cancelled = false
+  const upstream: Upstream = () =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('\n\n'))
+        },
+        cancel() {
+          cancelled = true
+        },
+      }),
+      { headers: { 'Content-Type': 'application/json' } },
+    )
+  return { upstream, cancelled: () => cancelled }
+}
+
 interface CallOptions {
   key?: string
   timeoutMs?: number
@@ -218,6 +236,19 @@ describe('OpenRouter client', () => {
 
     expect(response.status).toBe(504)
     expect((JSON.parse(text) as ErrorEnvelope).error.code).toBe('upstream_timeout')
+    expect(usage.budget_left_usd).toBe(SESSION_BUDGET_USD)
+  })
+
+  it('answers 504 at the deadline when the body stalls after the headers', async () => {
+    const stalled = stalledBody()
+    const started = Date.now()
+
+    const { response, text, usage } = await callTurn([stalled.upstream], { timeoutMs: 50 })
+
+    expect(response.status).toBe(504)
+    expect((JSON.parse(text) as ErrorEnvelope).error.code).toBe('upstream_timeout')
+    expect(Date.now() - started).toBeLessThan(1_000)
+    expect(stalled.cancelled()).toBe(true)
     expect(usage.budget_left_usd).toBe(SESSION_BUDGET_USD)
   })
 
