@@ -57,3 +57,20 @@ export class SettleDb extends Dexie {
     })
   }
 }
+
+/** A decision's log entries in seq order. */
+export function decisionLog(db: SettleDb, decisionId: string) {
+  return db.log
+    .where('[decision_id+seq]')
+    .between([decisionId, Dexie.minKey], [decisionId, Dexie.maxKey])
+}
+
+/** Removes a decision and everything stored for it; call inside a transaction over all four. */
+export async function deleteDecisionData(db: SettleDb, decisionId: string): Promise<void> {
+  await Promise.all([
+    db.decisions.delete(decisionId),
+    decisionLog(db, decisionId).delete(),
+    db.checks.where('decision_id').equals(decisionId).delete(),
+    db.telemetry.where('decision_id').equals(decisionId).delete(),
+  ])
+}
