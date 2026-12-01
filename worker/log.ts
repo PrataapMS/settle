@@ -10,7 +10,18 @@ export interface RequestLogLine {
   error_code?: string
   error_name?: string
   error_detail?: string
-  alert?: 'misconfigured' | 'internal_error' | 'settle_failed'
+  model?: string
+  upstream_status?: number
+  prompt_tokens?: number
+  completion_tokens?: number
+  cost_usd?: number
+  alert?:
+    | 'misconfigured'
+    | 'internal_error'
+    | 'settle_failed'
+    | 'upstream_auth'
+    | 'upstream_rejected'
+    | 'upstream_malformed'
 }
 
 export function logRequest(line: RequestLogLine): void {

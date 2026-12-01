@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { SessionRequest } from '@/core/schema/api'
 import type { RequestContext } from '../context'
 import { ApiError, jsonResponse } from '../http'
 import { clientIp, enforceRateLimit } from '../security/limits'
@@ -6,16 +6,12 @@ import { mintSession, sessionCookie, sessionLogPrefix } from '../security/sessio
 import { TURNSTILE_ACTION, verifyTurnstile } from '../security/turnstile'
 import { usageSummary } from './usage-summary'
 
-const SessionRequestSchema = z.strictObject({
-  turnstile_token: z.string().min(1).max(2048),
-})
-
 /** POST /api/session: trade a Turnstile token for a signed session cookie (docs/10, Sessions). */
 export async function createSession(context: RequestContext): Promise<Response> {
   const { request, env, config, nowMs, ipHash, logLine } = context
   await enforceRateLimit(env.RL_IP_SESSION, ipHash)
 
-  const parsed = SessionRequestSchema.safeParse(context.body)
+  const parsed = SessionRequest.safeParse(context.body)
   if (!parsed.success) {
     throw new ApiError(400, 'invalid_request', 'Send {"turnstile_token": "..."}.')
   }
