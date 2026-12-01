@@ -113,6 +113,7 @@ describe('conversation column', () => {
     await user.keyboard('{ArrowRight}')
     await user.click(start)
 
+    await waitFor(() => expect(settingsStore.getState().current_decision).not.toBeNull())
     const id = settingsStore.getState().current_decision!
     await waitFor(async () =>
       expect((await repository.loadDecision(id))?.log.map((e) => e.kind)).toEqual([
