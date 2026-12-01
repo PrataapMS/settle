@@ -1,6 +1,7 @@
 import type { RouteTable } from './context'
 import { getHealth, getPublicConfig } from './endpoints/public'
 import { createSession } from './endpoints/session'
+import { postDecisionTurn, postFrameTurn } from './endpoints/turns'
 import { getUsage } from './endpoints/usage'
 
 // The only endpoints allowed without withGuards; every other route must be model-metered.
@@ -16,4 +17,6 @@ export const ROUTES: RouteTable = {
   '/api/config': { method: 'GET', handle: getPublicConfig },
   '/api/session': { method: 'POST', handle: createSession },
   '/api/usage': { method: 'GET', handle: getUsage },
+  '/api/frame-turn': { method: 'POST', handle: postFrameTurn },
+  '/api/decision-turn': { method: 'POST', handle: postDecisionTurn },
 }

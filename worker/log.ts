@@ -15,6 +15,7 @@ export interface RequestLogLine {
   prompt_tokens?: number
   completion_tokens?: number
   cost_usd?: number
+  turn_outcome?: 'ok' | 'repaired' | 'failed'
   alert?:
     | 'misconfigured'
     | 'internal_error'

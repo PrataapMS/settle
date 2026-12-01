@@ -19,7 +19,8 @@ export interface ChatRequest {
   model: string
   messages: readonly ChatMessage[]
   // A JSON schema for `response_format` (strict); the output is still validated with Zod.
-  schema: { name: string; schema: Record<string, unknown> }
+  // Without one the model answers in prose.
+  schema?: { name: string; schema: Record<string, unknown> }
   maxTokens: number
 }
 
@@ -30,11 +31,10 @@ export interface Usage {
 }
 
 // `length` and `incomplete` cover every finish_reason other than `stop` and `content_filter`.
-export type FailureReason =
-  'length' | 'incomplete' | 'content_filter' | 'no_content' | 'invalid_json'
+export type FailureReason = 'length' | 'incomplete' | 'content_filter' | 'no_content'
 
 export type ChatResult =
-  | { ok: true; json: unknown; usage: Usage }
+  | { ok: true; content: string; usage: Usage }
   | { ok: false; reason: FailureReason; content: string | null; usage: Usage }
 
 export interface ClientOptions {
@@ -78,10 +78,12 @@ export function buildRequestBody(request: ChatRequest): Record<string, unknown> 
   return {
     model: request.model,
     messages: request.messages,
-    response_format: {
-      type: 'json_schema',
-      json_schema: { name: request.schema.name, strict: true, schema: request.schema.schema },
-    },
+    ...(request.schema && {
+      response_format: {
+        type: 'json_schema',
+        json_schema: { name: request.schema.name, strict: true, schema: request.schema.schema },
+      },
+    }),
     // require_parameters routes only to providers that honour every parameter, including the
     // schema; data_collection and zdr keep prompts out of storage and training. No
     // `temperature`: no endpoint of some allowlisted models lists it, so require_parameters
@@ -91,7 +93,7 @@ export function buildRequestBody(request: ChatRequest): Record<string, unknown> 
   }
 }
 
-/** One chat completion with structured output, retried on network errors, 408, 429 and 5xx. */
+/** One chat completion, retried on network errors, 408, 429 and 5xx. */
 export async function createChatCompletion(
   request: ChatRequest,
   options: ClientOptions,
@@ -198,11 +200,7 @@ async function attemptOnce(
   if (content === null || content.trim() === '') {
     return { ok: false, reason: 'no_content', content: null, usage }
   }
-  try {
-    return { ok: true, json: JSON.parse(content) as unknown, usage }
-  } catch {
-    return { ok: false, reason: 'invalid_json', content, usage }
-  }
+  return { ok: true, content, usage }
 }
 
 function errorForStatus(status: number, logLine: RequestLogLine): Error {

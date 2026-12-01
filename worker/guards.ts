@@ -10,7 +10,8 @@ type SessionRateLimiter =
 
 interface JobSpec {
   limiter: SessionRateLimiter
-  // Fixed worst cases until P4 estimates each call from prompt size, max_tokens and model price.
+  // Fixed worst cases; frame and decision turns cover the call and its one repair call
+  // (about $0.02 each on the default model at max_tokens).
   worstCaseUsd: number
 }
 

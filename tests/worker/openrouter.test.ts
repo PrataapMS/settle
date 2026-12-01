@@ -113,13 +113,13 @@ afterEach(() => {
 })
 
 describe('OpenRouter client', () => {
-  it('sends the structured-output request with the key and returns the parsed output', async () => {
+  it('sends the structured-output request with the key and returns the content', async () => {
     const { response, text, usage, calls } = await callTurn([completion('{"frame": {}}')])
 
     expect(response.status).toBe(200)
     expect(JSON.parse(text)).toEqual({
       ok: true,
-      json: { frame: {} },
+      content: '{"frame": {}}',
       usage: { prompt_tokens: 1200, completion_tokens: 900, cost: 0.0123 },
     })
     expect(calls).toHaveLength(1)
@@ -199,7 +199,7 @@ describe('OpenRouter client', () => {
     ])
 
     expect(response.status).toBe(200)
-    expect(JSON.parse(text)).toMatchObject({ ok: true, json: { ok: 1 } })
+    expect(JSON.parse(text)).toMatchObject({ ok: true, content: '{"ok": 1}' })
     expect(calls).toHaveLength(3)
   })
 
@@ -221,11 +221,11 @@ describe('OpenRouter client', () => {
     expect(usage.budget_left_usd).toBe(SESSION_BUDGET_USD)
   })
 
-  it('returns invalid model JSON as a failed result and still meters its cost', async () => {
-    const { response, text, usage } = await callTurn([completion('{"frame": ')])
+  it('returns a truncated output as a failed result and still meters its cost', async () => {
+    const { response, text, usage } = await callTurn([completion('{"frame": ', 'length')])
 
     expect(response.status).toBe(200)
-    expect(JSON.parse(text)).toMatchObject({ ok: false, reason: 'invalid_json' })
+    expect(JSON.parse(text)).toMatchObject({ ok: false, reason: 'length', content: '{"frame": ' })
     expect(usage.budget_left_usd).toBeCloseTo(SESSION_BUDGET_USD - 0.0123, 4)
   })
 
