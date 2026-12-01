@@ -1,0 +1,10 @@
+{
+  "model": "google/gemini-3.1-flash-lite",
+  "cases": 32,
+  "accuracy": 1,
+  "unsafe_applied": 0,
+  "p50_ms": 1134,
+  "p95_ms": 1529,
+  "total_cost_usd": 0.00657,
+  "misses": []
+}
