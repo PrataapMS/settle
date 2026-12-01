@@ -34,7 +34,7 @@ type LogEntry = {
 };
 ```
 
-Keep raw model responses out of the log. Store the validated `output` only, plus token usage and latency in a separate `telemetry` table if you want them. Telemetry is local and is not exported unless the user ticks "Include diagnostics".
+Keep raw model responses out of the log. Store the validated `output` only. Each model call (route, frame turn, decision turn, meta answer) adds a row to the separate `telemetry` table: call, model, prompt and completion tokens, cost and latency, timed with the injected clock. The first route and frame-turn rows are held until the frame is accepted, so a message that starts no decision leaves none. Telemetry is local, is deleted with its decision, and is not exported unless the user ticks "Include diagnostics" (not offered yet, so it is never exported).
 
 ## State
 

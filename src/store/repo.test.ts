@@ -118,15 +118,17 @@ describe('repository', () => {
     const other = await store('rent-or-buy-edits', 1)
     for (const decision_id of [id, other]) {
       await db.checks.add({ decision_id, v: 1, i: 0 })
-      await db.telemetry.add({
-        decision_id,
-        at: 0,
-        model: 'm',
-        prompt_tokens: 1,
-        completion_tokens: 1,
-        cost: 0,
-        latency_ms: 1,
-      })
+      await repo.addTelemetry(decision_id, [
+        {
+          call: 'decision',
+          at: 0,
+          model: 'm',
+          prompt_tokens: 1,
+          completion_tokens: 1,
+          cost: 0,
+          latency_ms: 1,
+        },
+      ])
     }
 
     await repo.deleteDecision(id)
@@ -135,6 +137,7 @@ describe('repository', () => {
     expect(await db.log.where('decision_id').equals(id).count()).toBe(0)
     expect(await db.checks.toArray()).toEqual([{ decision_id: other, v: 1, i: 0 }])
     expect(await db.telemetry.where('decision_id').equals(id).count()).toBe(0)
+    expect(await db.telemetry.where('decision_id').equals(other).count()).toBe(1)
     expect(await repo.loadDecision(other)).not.toBeNull()
   })
 })

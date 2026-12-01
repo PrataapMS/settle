@@ -19,10 +19,15 @@ export interface UiRow {
   value: unknown
 }
 
-/** Local diagnostics per model call; never exported unless the user asks. */
+/** Which model-backed endpoint a telemetry row measures. */
+export type TelemetryCall = 'route' | 'frame' | 'decision' | 'meta'
+
+/** Local diagnostics per model call; never exported. */
 export interface TelemetryRow {
   id?: number
   decision_id: string
+  call: TelemetryCall
+  /** Epoch ms when the call started. */
   at: number
   model: string
   prompt_tokens: number
@@ -30,6 +35,9 @@ export interface TelemetryRow {
   cost: number
   latency_ms: number
 }
+
+/** A telemetry row before it belongs to a stored decision. */
+export type CallTelemetry = Omit<TelemetryRow, 'id' | 'decision_id'>
 
 /** A ticked next-72h item: presence means ticked (not part of the decision log). */
 export interface CheckRow {

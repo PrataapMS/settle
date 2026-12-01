@@ -1,6 +1,12 @@
 import { appendEntry as chainEntry, replay, type NewEntry } from '@/core/replay'
 import { State, type LogEntry } from '@/core/schema'
-import { decisionLog, deleteDecisionData, type DecisionRow, type SettleDb } from './db'
+import {
+  decisionLog,
+  deleteDecisionData,
+  type CallTelemetry,
+  type DecisionRow,
+  type SettleDb,
+} from './db'
 import {
   commitImport,
   exportDecision,
@@ -82,6 +88,11 @@ export function createRepository(db: SettleDb) {
     },
 
     appendEntry,
+
+    /** Stores diagnostics for model calls on a decision; they stay local and are never exported. */
+    async addTelemetry(decisionId: string, rows: readonly CallTelemetry[]): Promise<void> {
+      await db.telemetry.bulkAdd(rows.map((row) => ({ ...row, decision_id: decisionId })))
+    },
 
     /**
      * Restores version `toV` as a new version (docs/06, Rewind); the next turn builds on it. The
