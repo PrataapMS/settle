@@ -46,7 +46,7 @@ Everything works end to end against a built-in mock model, so you can try Settle
 - Review and edit the decision frame before it's applied
 - Keyboard friendly, WCAG 2.2 AA, desktop and phone
 
-## P4 · Live AI ⏳
+## P4 · Live AI 🚧
 
 - Real conversations through Settle's own server; no key ever reaches your browser
 - Every AI reply validated against strict schemas, with one repair attempt

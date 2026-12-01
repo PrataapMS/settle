@@ -29,10 +29,7 @@ describe('GET /api/config', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       turnstile_site_key: '1x00000000000000000000AA',
-      models: [
-        { id: 'anthropic/claude-sonnet-5.5', label: 'Claude Sonnet 5.5' },
-        { id: 'anthropic/claude-haiku-5.5', label: 'Claude Haiku 5.5' },
-      ],
+      models: [{ id: 'google/gemini-3.8-flash', label: 'Gemini 3.8 Flash' }],
       jev_available: false,
       limits: { session_daily_calls: 40, session_daily_usd: 0.75 },
     })
