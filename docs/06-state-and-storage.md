@@ -52,7 +52,7 @@ db.version(1).stores({
   log: '[decision_id+seq], decision_id, kind',  // LogEntry
   ui: 'key',                                    // { key: 'settings', theme, density, follow_latest, open_sections, model, jev_enabled, ... }
   telemetry: '++id, decision_id, at',           // optional diagnostics
-  checks: '[decision_id+v+i]'                   // next-72h checklist ticks (UI-only, not part of the decision log)
+  checks: '[decision_id+v+i], decision_id'       // next-72h checklist ticks (UI-only, not part of the decision log)
 });
 ```
 
