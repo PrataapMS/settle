@@ -14,17 +14,12 @@ import type {
   State,
   TurnPair,
 } from '@/core/schema'
+import { APPLIED_ROUTES } from '@/core/schema'
 import type { Repository } from '@/store/repo'
 
 // One user message end to end (docs/02, "One user message, end to end"). Nothing is written
 // until the outcome is known; every outcome that needs the user returns to the UI first.
 
-const APPLIED = new Set([
-  'new_decision',
-  'adds_evidence',
-  'changes_preference',
-  'challenges_analysis',
-])
 const LOW_CONFIDENCE = 0.7
 const OVERRIDE: LoggedRoute = { route: 'adds_evidence', confidence: 1, source: 'user' }
 
@@ -249,7 +244,7 @@ export function createTurnRunner({
         const next = await append(decisionId, { kind: 'meta', at: now(), user_text: text, route })
         return { kind: 'meta', state: next, command: null, answer }
       }
-      if (!APPLIED.has(routed.route)) {
+      if (!APPLIED_ROUTES.has(routed.route)) {
         const next = await append(decisionId, {
           kind: 'clarify',
           at: now(),

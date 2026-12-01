@@ -1,13 +1,13 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { mockApi, said } from './api-mock.ts'
+import { said, useOwnClientIp } from './mock-worker.ts'
 
 // docs/09: the main flows end to end, keyboard friendly, with axe in every theme.
 
 const THEMES = ['Midnight', 'Light', 'Dark', 'Paper'] as const
 
 test.beforeEach(async ({ page }) => {
-  await mockApi(page)
+  await useOwnClientIp(page)
   await page.goto('/')
 })
 
