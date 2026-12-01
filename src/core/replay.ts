@@ -90,14 +90,24 @@ type Snapshot = {
   state: State
 }
 
-/**
- * Replays a decision log. Returns every version's state, in order (`versions[v - 1]`), and the
- * current state. Throws `ReplayError` for a log the engine would never have written.
- */
-export function replay(log: readonly LogEntry[]): { versions: State[]; state: State } {
+export type Replayed = {
+  /** Each version's state when it was created: `versions[v - 1]`. */
+  versions: State[]
+  /** The record each version was computed from (restored with it on a rewind). */
+  records: DecisionRecord[]
+  /** The entry that created each version. */
+  entries: LogEntry[]
+  /** The current state, after any later grade, dismiss or other entries. */
+  state: State
+}
+
+/** Replays a decision log. Throws `ReplayError` for a log the engine would never have written. */
+export function replay(log: readonly LogEntry[]): Replayed {
   if (log.length === 0) throw new Error('replay: empty log')
   const decisionId = log[0]!.decision_id
   const versions: State[] = []
+  const records: DecisionRecord[] = []
+  const entries: LogEntry[] = []
   const byV = new Map<number, Snapshot>()
   let frame: Frame | null = null
   let inputs: Record<string, InputState> = {}
@@ -137,6 +147,8 @@ export function replay(log: readonly LogEntry[]): { versions: State[]; state: St
       }
       byV.set(next.v, structuredClone({ frame: current, inputs, record: lastRecord!, state: next }))
       versions.push(structuredClone(next))
+      records.push(lastRecord!)
+      entries.push(entry)
       return next
     }
 
@@ -280,6 +292,8 @@ export function replay(log: readonly LogEntry[]): { versions: State[]; state: St
         )
         byV.set(v, structuredClone({ frame, inputs, record: lastRecord, state: restored }))
         versions.push(structuredClone(restored))
+        records.push(lastRecord)
+        entries.push(entry)
         state = restored
         break
       }
@@ -312,5 +326,5 @@ export function replay(log: readonly LogEntry[]): { versions: State[]; state: St
         break
     }
   }
-  return { versions, state: state! }
+  return { versions, records, entries, state: state! }
 }
