@@ -168,14 +168,14 @@ Start with [docs/README.md](docs/README.md) for a guided index.
 
 ## Roadmap
 
-Settle is built in phases, from the core engine up to a public release. The decision engine (P1) is done; the current focus is **P2: your decisions saved locally**.
+Settle is built in phases, from the core engine up to a public release. The decision engine (P1) and local storage (P2) are done; the current focus is **P3: the full app** and **P4: live AI**.
 
 | Phase | You get | Status |
 |---|---|---|
 | P0 | Project setup, security baseline, CI | 🚧 In progress |
 | P1 | The decision engine, exact and testable | ✅ Done |
-| P2 | Your decisions saved locally, export and import, rewind | 🚧 Next |
-| P3 | The full app with a built-in demo model | Planned |
+| P2 | Your decisions saved locally, export and import, rewind | ✅ Done |
+| P3 | The full app with a built-in demo model | 🚧 In progress |
 | P4 | Real conversations with live AI models | 🚧 In progress |
 | P5 | Faster, cheaper turn checks | Planned |
 | P6 | Scenario evals, offline PWA, polish | Planned |

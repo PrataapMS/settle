@@ -22,6 +22,8 @@ export const Settings = z.object({
   /** Chosen reasoning model id; null uses the server default. Checked against /api/config. */
   model: z.string().nullable().catch(null),
   jev_enabled: z.boolean().catch(false),
+  /** The decision open in the app, reopened after a reload; null starts a new one. */
+  current_decision: z.string().nullable().catch(null),
 })
 export type Settings = z.infer<typeof Settings>
 

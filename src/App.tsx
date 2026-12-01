@@ -1,5 +1,5 @@
-import { ThemePreview } from '@/components/ThemePreview'
+import { AppShell } from '@/features/shell/AppShell'
 
 export default function App() {
-  return <ThemePreview />
+  return <AppShell />
 }

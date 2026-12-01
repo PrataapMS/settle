@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ThemePreview } from '@/components/ThemePreview'
+import { ThemeSwitcher } from '@/features/shell/ThemeSwitcher'
 import { SettleDb } from '@/store/db'
 import { createSettingsStore, type SettingsStore } from '@/store/settings'
 import { ThemeProvider } from './ThemeProvider'
@@ -22,7 +22,7 @@ afterEach(async () => {
 function renderPreview(settings = store) {
   return render(
     <ThemeProvider store={settings}>
-      <ThemePreview />
+      <ThemeSwitcher />
     </ThemeProvider>,
   )
 }

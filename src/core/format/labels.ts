@@ -10,7 +10,7 @@ import type { VersionView } from '@/core/view'
 
 // Words shared by every copy format. Statuses always appear as words, never only as colour.
 
-const STATUS_LABEL: Record<RecordStatus, string> = {
+export const STATUS_LABEL: Record<RecordStatus, string> = {
   partial: 'Partial',
   evolving: 'Evolving',
   ready: 'Ready to decide',
