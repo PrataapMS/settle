@@ -49,3 +49,4 @@ CLAUDE.local.md
 
 # Spike raw outputs
 spikes/out
+evals/reports/*-mock.*

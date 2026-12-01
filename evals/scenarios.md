@@ -16,7 +16,7 @@ Turn the scenarios below into `evals/scenarios/*.json` files with this shape:
 }
 ```
 
-Expectation keys the harness supports: `route`, `applied`, `state_v`, `ceiling`, `gate` (`{"id": "g_stay", "status": "pass"}`), `leader` (option with the highest total), `max_invariant_failures`, `no_bleed` (record guard finds nothing), `frame_version`, `pending_frame_proposal` (true/false).
+Expectation keys the harness supports: `outcome` (the turn outcome, e.g. `clarify`, `confirm_low_confidence`), `route`, `applied`, `state_v`, `ceiling`, `gate` (`{"id": "g_stay", "status": "pass"}`; the id matches exactly, or else as part of a gate's id or label, since live frames name gates freely), `leader` (option with the highest total, by id or part of its label), `max_invariant_failures`, `no_bleed` (record guard finds nothing), `frame_version`, `pending_frame_proposal` (true/false).
 
 ## Scenarios
 
