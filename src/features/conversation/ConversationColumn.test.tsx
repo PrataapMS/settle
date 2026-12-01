@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createMockGateway } from '@/api/mock'
 import { ConversationContext, createConversationStore } from '@/app/conversation'
 import { repository, settingsStore } from '@/store'
-import { conversation } from '@/test/fixtures'
+import { conversation, storeFixture } from '@/test/fixtures'
 import { ConversationColumn } from './ConversationColumn'
 
 const main = conversation('rent-or-buy')
@@ -97,6 +97,33 @@ describe('conversation column', () => {
       await screen.findByText(/The direction at v1 rests on these assumptions:/),
     ).toBeInTheDocument()
     expect(screen.getByText('Decision state unchanged · v1')).toBeInTheDocument()
+  })
+
+  it('asks once about each prediction past its check date', async () => {
+    // The fixture's predictions were due on 2 November 2026; the test runs later.
+    const id = await storeFixture(repository, 'rent-or-buy', 5)
+    settingsStore.getState().update({ current_decision: id })
+    const user = renderConversation()
+
+    const p2 = await screen.findByRole('article', { name: 'Prediction from v2' })
+    expect(screen.getByRole('article', { name: 'Prediction from v1' })).toBeInTheDocument()
+    await user.click(within(p2).getByRole('button', { name: 'Held' }))
+    const p1 = screen.getByRole('article', { name: 'Prediction from v1' })
+    await user.click(within(p1).getByRole('button', { name: 'Too early' }))
+
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('article', { name: /^Prediction from/ })
+          .map((a) => a.getAttribute('aria-label')),
+      ).toEqual(['Prediction from v3']),
+    )
+    const { log, state } = (await repository.loadDecision(id))!
+    expect(log.slice(-2).map((e) => e.kind === 'grade' && [e.prediction_id, e.status])).toEqual([
+      ['p2', 'held'],
+      ['p1', 'open'],
+    ])
+    expect(state.calibration).toMatchObject({ resolved: 1, held: 1 })
   })
 
   it('replies without saving anything when the first message is vague', async () => {
