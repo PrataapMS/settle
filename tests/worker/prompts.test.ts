@@ -84,7 +84,7 @@ describe('prompt assembly', () => {
   it('assembles the frame turn with the shared rules and the date', () => {
     const { messages, promptVersion } = frameTurnMessages('Rent or buy?', V3_SENT_MS)
 
-    expect(promptVersion).toBe(first.prompt_version)
+    expect(promptVersion).toBe('shared-rules@1+frame-turn@2')
     expect(messages[0]?.content).toContain('Today is 30 October 2026.')
     expect(messages[0]?.content).toContain('This is the first message of a new decision.')
   })
