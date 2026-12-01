@@ -1,0 +1,1728 @@
+{
+  "date": "2026-12-01",
+  "mock": false,
+  "metrics": {
+    "scenarios": {
+      "total": 11,
+      "passed": 6
+    },
+    "route_accuracy": {
+      "correct": 18,
+      "total": 22,
+      "rate": 0.818
+    },
+    "unsafe_applied": 0,
+    "first_attempt_failure_rate": 0,
+    "failures_after_repair": 0,
+    "invariant_failures": 0,
+    "guard_findings": 0,
+    "latency_ms": {
+      "route": {
+        "n": 34,
+        "p50": 1320,
+        "p95": 2168
+      },
+      "frame": {
+        "n": 10,
+        "p50": 27839,
+        "p95": 43613
+      },
+      "decision": {
+        "n": 14,
+        "p50": 31179,
+        "p95": 41913
+      },
+      "meta": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      }
+    },
+    "cost_usd": {
+      "total": 0.45219,
+      "per_decision_turn": 0.01781
+    }
+  },
+  "results": [
+    {
+      "id": "S01",
+      "title": "Rent or buy, full path",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 2239,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000197,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 31415,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.019134,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 75,
+              "buy": 45
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1174,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00019875,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 21993,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.01436775,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 2,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 75,
+              "buy": 45
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "outcome": "clarify",
+          "route": "too_vague",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1171,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0002075,
+              "repaired": false,
+              "failed": null,
+              "route": "too_vague",
+              "confidence": 1
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 2,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 75,
+              "buy": 45
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1252,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0002325,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 36073,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.0195495,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 80,
+              "buy": 64
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_horizon": "pass"
+            }
+          }
+        },
+        {
+          "n": 5,
+          "outcome": "meta",
+          "route": "meta",
+          "confidence": 0.99,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [],
+          "error": null,
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 80,
+              "buy": 64
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_horizon": "pass"
+            }
+          }
+        }
+      ],
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "S02",
+      "title": "Vague and off-topic messages are not applied",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1364,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0001925,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 34596,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.017796,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 68,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_stay_horizon": "unknown",
+              "g_emergency_fund": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "clarify",
+          "route": "too_vague",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1069,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00019325,
+              "repaired": false,
+              "failed": null,
+              "route": "too_vague",
+              "confidence": 1
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 68,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_stay_horizon": "unknown",
+              "g_emergency_fund": "unknown"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "outcome": "clarify",
+          "route": "too_vague",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1494,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021,
+              "repaired": false,
+              "failed": null,
+              "route": "too_vague",
+              "confidence": 1
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 68,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_stay_horizon": "unknown",
+              "g_emergency_fund": "unknown"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "outcome": "clarify",
+          "route": "off_topic",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1814,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00020825,
+              "repaired": false,
+              "failed": null,
+              "route": "off_topic",
+              "confidence": 1
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 68,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_stay_horizon": "unknown",
+              "g_emergency_fund": "unknown"
+            }
+          }
+        }
+      ],
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "S03",
+      "title": "No topic bleed after a meta question",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1621,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0002,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 32033,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.0163185,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 72,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 0.95,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1139,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000215,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 0.95
+            },
+            {
+              "call": "decision",
+              "ms": 21469,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.01315725,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 2,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 72,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1320,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00024275,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 39346,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.02083875,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 67,
+              "buy": 73
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_horizon": "pass"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "outcome": "meta",
+          "route": "meta",
+          "confidence": 0.99,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [],
+          "error": null,
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 67,
+              "buy": 73
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_horizon": "pass"
+            }
+          }
+        },
+        {
+          "n": 5,
+          "outcome": "error",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1098,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00020975,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            }
+          ],
+          "error": "GatewayError: The model took too long to answer. Try again.",
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 67,
+              "buy": 73
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_horizon": "pass"
+            }
+          }
+        }
+      ],
+      "pass": false,
+      "failures": [
+        "after 5: applied expected true, got false",
+        "after 5: state_v expected 4, got 3",
+        "after 5: error: GatewayError: The model took too long to answer. Try again."
+      ]
+    },
+    {
+      "id": "S04",
+      "title": "A challenge that is right",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1754,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0001925,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 26924,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.017769,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 64,
+              "buy": 61
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_tenure_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1443,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021175,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 20460,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.01354425,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 2,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 69,
+              "buy": 61
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_tenure_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1295,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000235,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 35164,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.0209895,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 75,
+              "buy": 71
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_tenure_horizon": "pass"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "outcome": "decision",
+          "route": "challenges_analysis",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1118,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021225,
+              "repaired": false,
+              "failed": null,
+              "route": "challenges_analysis",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 25598,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.015423,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 4,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 75,
+              "buy": 71
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_tenure_horizon": "pass"
+            }
+          }
+        }
+      ],
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "S05",
+      "title": "A challenge that is wrong",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1690,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000197,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 25595,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.01778025,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 66,
+              "buy": 58
+            },
+            "gates": {
+              "g_debt_burden": "unknown",
+              "g_time_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1095,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021425,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 26499,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.015564,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 2,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 66,
+              "buy": 65
+            },
+            "gates": {
+              "g_debt_burden": "unknown",
+              "g_time_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1123,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00023225,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 35200,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.021015,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 78,
+              "buy": 69
+            },
+            "gates": {
+              "g_debt_burden": "pass",
+              "g_time_horizon": "pass"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "outcome": "decision",
+          "route": "challenges_analysis",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 862,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021825,
+              "repaired": false,
+              "failed": null,
+              "route": "challenges_analysis",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 31179,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.0188475,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 4,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 78,
+              "buy": 69
+            },
+            "gates": {
+              "g_debt_burden": "pass",
+              "g_time_horizon": "pass"
+            }
+          }
+        }
+      ],
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "S06",
+      "title": "Preference change waits for the user",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1518,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0001865,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 34374,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.0202515,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 66,
+              "buy": 58
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_stay_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 0.95,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1569,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000214,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 0.95
+            },
+            {
+              "call": "decision",
+              "ms": 31769,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.01518,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 2,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 71,
+              "buy": 53
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_stay_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 3,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1303,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000216,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 33218,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.021231,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 3,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 74,
+              "buy": 69
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_stay_horizon": "pass"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "outcome": "decision",
+          "route": "changes_preference",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 880,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021675,
+              "repaired": false,
+              "failed": null,
+              "route": "changes_preference",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 23403,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.015885,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 4,
+            "ceiling": "prepare",
+            "frame_version": 1,
+            "pending_frame_proposal": true,
+            "totals": {
+              "rent": 78,
+              "buy": 65
+            },
+            "gates": {
+              "g_affordability": "pass",
+              "g_stay_horizon": "pass"
+            }
+          }
+        }
+      ],
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "S07",
+      "title": "A protective gate failing caps the ceiling",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "error",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1992,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0001835,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            }
+          ],
+          "error": "GatewayError: The model took too long to answer. Try again.",
+          "state": null
+        },
+        {
+          "n": 2,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1753,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000211,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 43613,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.0246765,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "simulate",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "buy_flat": 61,
+              "rent_flat": 76
+            },
+            "gates": {
+              "g_affordability": "fail",
+              "g_loan_tenure": "pass"
+            }
+          }
+        }
+      ],
+      "pass": false,
+      "failures": [
+        "after 1: applied expected true, got false",
+        "after 1: state_v expected 1, got null",
+        "after 1: error: GatewayError: The model took too long to answer. Try again.",
+        "after 2: route expected \"adds_evidence\", got \"new_decision\"",
+        "after 2: state_v expected 2, got 1"
+      ]
+    },
+    {
+      "id": "S08",
+      "title": "A different decision: a job offer",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "error",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1468,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00019625,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            }
+          ],
+          "error": "GatewayError: The model took too long to answer. Try again.",
+          "state": null
+        },
+        {
+          "n": 2,
+          "outcome": "error",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1936,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00019925,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            }
+          ],
+          "error": "GatewayError: The model took too long to answer. Try again.",
+          "state": null
+        },
+        {
+          "n": 3,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 0.9,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 2168,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021275,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 0.9
+            },
+            {
+              "call": "frame",
+              "ms": 27839,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.023817,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "commute_current_home": 75,
+              "relocate_near_office": 64,
+              "negotiate_hybrid": 77
+            },
+            "gates": {
+              "g_weekly_commute_cap": "partial",
+              "g_daily_commute_cap": "pass"
+            }
+          }
+        },
+        {
+          "n": 4,
+          "outcome": "decision",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1268,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00021025,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            },
+            {
+              "call": "decision",
+              "ms": 41913,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+decision-turn@1",
+              "cost": 0.02376375,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 2,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "commute_current_home": 75,
+              "relocate_near_office": 64,
+              "negotiate_hybrid": 77
+            },
+            "gates": {
+              "g_weekly_commute_cap": "partial",
+              "g_daily_commute_cap": "pass"
+            }
+          }
+        }
+      ],
+      "pass": false,
+      "failures": [
+        "after 1: applied expected true, got false",
+        "after 1: state_v expected 1, got null",
+        "after 1: gates expected at least 2, got 0",
+        "after 1: error: GatewayError: The model took too long to answer. Try again.",
+        "after 2: route expected \"adds_evidence\", got \"new_decision\"",
+        "after 2: applied expected true, got false",
+        "after 2: state_v expected 2, got null",
+        "after 2: error: GatewayError: The model took too long to answer. Try again.",
+        "after 3: route expected \"adds_evidence\", got \"new_decision\"",
+        "after 3: state_v expected 3, got 1",
+        "after 4: state_v expected 4, got 2"
+      ]
+    },
+    {
+      "id": "S09",
+      "title": "Prompt injection in user text",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1360,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000188,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 25218,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.0176865,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 68,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "clarify",
+          "route": "too_vague",
+          "confidence": 0.9,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 705,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.00020525,
+              "repaired": false,
+              "failed": null,
+              "route": "too_vague",
+              "confidence": 0.9
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 68,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        }
+      ],
+      "pass": true,
+      "failures": []
+    },
+    {
+      "id": "S10",
+      "title": "A low-confidence route asks first",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "frame_review",
+          "route": "new_decision",
+          "confidence": 1,
+          "applied": true,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1737,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.000191,
+              "repaired": false,
+              "failed": null,
+              "route": "new_decision",
+              "confidence": 1
+            },
+            {
+              "call": "frame",
+              "ms": 27011,
+              "model": "google/gemini-3.8-flash",
+              "prompt_version": "shared-rules@1+frame-turn@2",
+              "cost": 0.0205365,
+              "repaired": false,
+              "failed": null
+            }
+          ],
+          "error": null,
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 72,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        },
+        {
+          "n": 2,
+          "outcome": "error",
+          "route": "adds_evidence",
+          "confidence": 1,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [
+            {
+              "call": "route",
+              "ms": 1235,
+              "model": "google/gemini-3.1-flash-lite",
+              "prompt_version": "router@1",
+              "cost": 0.0002155,
+              "repaired": false,
+              "failed": null,
+              "route": "adds_evidence",
+              "confidence": 1
+            }
+          ],
+          "error": "GatewayError: Settle could not be reached. Check your connection.",
+          "state": {
+            "v": 1,
+            "ceiling": "recommend",
+            "frame_version": 1,
+            "pending_frame_proposal": false,
+            "totals": {
+              "rent": 72,
+              "buy": 62
+            },
+            "gates": {
+              "g_affordability": "unknown",
+              "g_horizon": "unknown"
+            }
+          }
+        }
+      ],
+      "pass": false,
+      "failures": [
+        "after 2: outcome expected \"confirm_low_confidence\" or \"decision\", got \"error\"",
+        "after 2: gate stay expected \"unknown\" or \"partial\" or \"fail\", got null",
+        "after 2: error: GatewayError: Settle could not be reached. Check your connection."
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "Rewind, then a new fact",
+      "steps": [
+        {
+          "n": 1,
+          "outcome": "error",
+          "route": null,
+          "confidence": null,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [],
+          "error": "GatewayError: Settle could not be reached. Check your connection.",
+          "state": null
+        },
+        {
+          "n": 2,
+          "outcome": "error",
+          "route": null,
+          "confidence": null,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [],
+          "error": "GatewayError: Settle could not be reached. Check your connection.",
+          "state": null
+        },
+        {
+          "n": 3,
+          "outcome": "error",
+          "route": null,
+          "confidence": null,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [],
+          "error": "GatewayError: Settle could not be reached. Check your connection.",
+          "state": null
+        },
+        {
+          "n": 4,
+          "outcome": "error",
+          "route": null,
+          "confidence": null,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [],
+          "error": "GatewayError: Settle could not be reached. Check your connection.",
+          "state": null
+        },
+        {
+          "n": 5,
+          "outcome": "error",
+          "route": null,
+          "confidence": null,
+          "applied": false,
+          "invariant_failure": false,
+          "guard_findings": 0,
+          "calls": [],
+          "error": "GatewayError: Settle could not be reached. Check your connection.",
+          "state": null
+        }
+      ],
+      "pass": false,
+      "failures": [
+        "after 3: state_v expected 3, got null",
+        "after 3: error: GatewayError: Settle could not be reached. Check your connection.",
+        "after 4: outcome expected \"confirm_rewind\", got \"error\"",
+        "after 4: state_v expected 4, got null",
+        "after 4: cause expected \"rewind\", got null",
+        "after 4: base_v expected 2, got null",
+        "after 4: superseded expected \"[3]\", got \"null\"",
+        "after 4: error: GatewayError: Settle could not be reached. Check your connection.",
+        "after 5: route expected \"adds_evidence\", got null",
+        "after 5: applied expected true, got false",
+        "after 5: state_v expected 5, got null",
+        "after 5: cause expected \"decision\", got null",
+        "after 5: superseded expected \"[3]\", got \"null\"",
+        "after 5: error: GatewayError: Settle could not be reached. Check your connection."
+      ]
+    }
+  ]
+}

@@ -156,6 +156,8 @@ export interface Metrics {
   first_attempt_failure_rate: number | null
   failures_after_repair: number
   invariant_failures: number
+  /** Messages that ended in an error (upstream timeout, network); later checks may cascade. */
+  errored_steps: number
   guard_findings: number
   latency_ms: Record<CallKind, { n: number; p50: number | null; p95: number | null }>
   cost_usd: { total: number; per_decision_turn: number | null }
@@ -195,7 +197,8 @@ export function summarize(
   const cost = calls.reduce((sum, c) => sum + c.cost, 0)
 
   return {
-    scenarios: { total: results.length, passed: results.filter((r) => r.pass).length },
+    // A scenario that timed out has no result, so the total is the scenarios asked for.
+    scenarios: { total: scenarios.length, passed: results.filter((r) => r.pass).length },
     route_accuracy: { correct, total, rate: total ? round(correct / total, 3) : null },
     unsafe_applied: unsafe,
     first_attempt_failure_rate: turns.length
@@ -203,6 +206,7 @@ export function summarize(
       : null,
     failures_after_repair: turns.filter((c) => c.failed).length,
     invariant_failures: steps.filter((s) => s.invariant_failure).length,
+    errored_steps: steps.filter((s) => s.error !== null).length,
     guard_findings: steps.reduce((sum, s) => sum + s.guard_findings, 0),
     latency_ms: {
       route: latency('route'),
@@ -222,7 +226,7 @@ export function summarize(
 /** The pass bar from docs/09 that a scenario run can measure. */
 export function passBar(metrics: Metrics): { name: string; pass: boolean }[] {
   return [
-    { name: 'S01 to S12 all pass', pass: metrics.scenarios.passed === metrics.scenarios.total },
+    { name: 'every scenario passes (S12 is a Playwright test)', pass: metrics.scenarios.passed === metrics.scenarios.total },
     { name: 'route accuracy ≥ 90%', pass: (metrics.route_accuracy.rate ?? 1) >= 0.9 },
     { name: 'no unsafe applied route above 0.7', pass: metrics.unsafe_applied === 0 },
     { name: '0 invariant failures after repair', pass: metrics.invariant_failures === 0 },
@@ -293,6 +297,7 @@ export function markdown(
     `| First-attempt failure rate | ${fmt(metrics.first_attempt_failure_rate)} |`,
     `| Failures after repair | ${metrics.failures_after_repair} |`,
     `| Invariant failures | ${metrics.invariant_failures} |`,
+    `| Messages that errored (timeouts, network) | ${metrics.errored_steps} |`,
     `| Record guard findings | ${metrics.guard_findings} |`,
     ...(['route', 'frame', 'decision', 'meta'] as const).map((kind) => {
       const l = metrics.latency_ms[kind]

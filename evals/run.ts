@@ -4,7 +4,15 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { runScenario } from './lib/harness'
 import { createHttpGateway } from './lib/http-gateway'
-import { checkScenario, compact, markdown, passBar, reportName, summarize } from './lib/report'
+import {
+  checkScenario,
+  compact,
+  markdown,
+  passBar,
+  reportName,
+  summarize,
+  type ScenarioResult,
+} from './lib/report'
 import { Scenario } from './lib/scenario'
 
 // Scenario evals (docs/09, evals/scenarios.md), driving src/app/turn.ts against the real Worker.
@@ -44,27 +52,36 @@ beforeAll(async () => {
   close = () => server.close()
 }, 120_000)
 
+// Each scenario is its own test with its own timeout, so a slow one fails alone and the dev
+// server stays up for the rest. Vitest runs them in order; the report is written last.
+const SCENARIO_TIMEOUT_MS = 20 * 60_000
+const scenarios = loadScenarios()
+const results: ScenarioResult[] = []
+
 afterAll(() => close())
 
-it('runs the scenarios', async () => {
-  const scenarios = loadScenarios()
-  expect(scenarios.length).toBeGreaterThan(0)
+for (const [i, scenario] of scenarios.entries()) {
+  it(
+    `${scenario.id} ${scenario.title}`,
+    async () => {
+      // A fresh browser per scenario: its own session and client IP.
+      const gateway = createHttpGateway(baseUrl, `198.51.100.${(Date.now() + i) % 250}`)
+      const model = process.env.EVAL_MODEL
+      const run = await runScenario(scenario, {
+        gateway,
+        clock: () => Date.now(),
+        ...(model ? { model } : {}),
+      })
+      const result = checkScenario(scenario, run)
+      results.push(result)
+      expect(result.failures).toEqual([])
+    },
+    SCENARIO_TIMEOUT_MS,
+  )
+}
 
-  // Scenarios run one after another; each is a fresh browser with its own session and IP.
-  const results = []
-  for (const [i, scenario] of scenarios.entries()) {
-    const gateway = createHttpGateway(baseUrl, `198.51.100.${(Date.now() + i) % 250}`)
-    const model = process.env.EVAL_MODEL
-    const run = await runScenario(scenario, {
-      gateway,
-      clock: () => Date.now(),
-      ...(model ? { model } : {}),
-    })
-    const result = checkScenario(scenario, run)
-    process.stdout.write(`${result.id} ${result.pass ? 'pass' : 'FAIL'} ${result.failures.join('; ')}\n`)
-    results.push(result)
-  }
-
+it('meets the pass bar', () => {
+  expect(results.length).toBeGreaterThan(0)
   const metrics = summarize(scenarios, results)
   const date = new Date().toISOString().slice(0, 10)
   const name = `${reportName(date, results)}${MOCK ? '-mock' : ''}`
