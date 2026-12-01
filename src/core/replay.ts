@@ -11,6 +11,7 @@ import type {
   Prediction,
   State,
 } from './schema'
+import { APPLIED_ROUTES } from './schema'
 import { calibration, computeState, setDeltas } from './state'
 import type { ComputedState } from './state'
 
@@ -33,13 +34,6 @@ export class ReplayError extends Error {
     this.seq = seq
   }
 }
-
-const APPLIED_ROUTES = new Set([
-  'new_decision',
-  'adds_evidence',
-  'changes_preference',
-  'challenges_analysis',
-])
 
 /** Returns the entry to append: next seq, the decision id, the previous hash and its own hash. */
 export async function appendEntry(

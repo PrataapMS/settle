@@ -21,6 +21,13 @@ export const ROUTES = [
   'off_topic',
 ] as const
 export const RouteName = z.enum(ROUTES)
+/** Routes that may produce a decision turn (rule 6); every other route leaves state unchanged. */
+export const APPLIED_ROUTES: ReadonlySet<string> = new Set([
+  'new_decision',
+  'adds_evidence',
+  'changes_preference',
+  'challenges_analysis',
+])
 export type RouteName = z.infer<typeof RouteName>
 
 const Confidence = z.number().min(0).max(1)
