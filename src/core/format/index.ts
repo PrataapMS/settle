@@ -6,6 +6,7 @@ export {
   GATE_LABEL,
   RUNG_LABEL,
   STATUS_LABEL,
+  formatComputed,
   formatValue,
   optionLabel,
   unitOf,

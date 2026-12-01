@@ -51,6 +51,14 @@ export function formatValue(value: number | boolean | string | null, unit = ''):
   return unit.startsWith('%') ? `${text}${unit}` : `${text} ${unit}`
 }
 
+const PERCENT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
+
+/** A computed value, such as a gate's subject: percents keep one decimal at most, e.g. "21.2%". */
+export function formatComputed(value: number | boolean | string | null, unit = ''): string {
+  if (typeof value === 'number' && unit.startsWith('%')) return `${PERCENT.format(value)}${unit}`
+  return formatValue(value, unit)
+}
+
 /** The unit of an input or metric id in the version's frame. */
 export function unitOf(state: State, id: string): string {
   const def = [...state.frame.inputs, ...state.frame.metrics].find((x) => x.id === id)

@@ -3,7 +3,7 @@ import { useConversation } from '@/app/conversation'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { RUNG_LABEL, formatValue, unitOf, words } from '@/core/format'
+import { RUNG_LABEL, formatComputed, unitOf, words } from '@/core/format'
 import type { State } from '@/core/schema'
 import type { VersionView } from '@/core/view'
 import { Tag } from '@/features/conversation/parts'
@@ -264,7 +264,9 @@ export function Gates({ view }: { view: VersionView }) {
               <td>
                 <GateBadge status={gate.status} />
               </td>
-              <td className="font-mono">{formatValue(gate.value, unitOf(state, gate.subject))}</td>
+              <td className="font-mono">
+                {formatComputed(gate.value, unitOf(state, gate.subject))}
+              </td>
             </tr>
           ))}
         </tbody>
