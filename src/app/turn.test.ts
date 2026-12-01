@@ -1,0 +1,228 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Gateway } from '@/api/client'
+import { createMockGateway } from '@/api/mock'
+import { canonical } from '@/core/canonical'
+import { SettleDb } from '@/store/db'
+import { createRepository, type Repository } from '@/store/repo'
+import { conversation, expectedFinal, expectedLog } from '@/test/fixtures'
+import { createTurnRunner, type TurnDeps, type TurnOutcome } from './turn'
+
+const main = conversation('rent-or-buy')
+
+let db: SettleDb
+let repo: Repository
+
+beforeEach(() => {
+  db = new SettleDb(`settle-test-${crypto.randomUUID()}`)
+  repo = createRepository(db)
+})
+
+afterEach(async () => {
+  await db.delete()
+})
+
+/** A clock that returns the given times in order, and fails if asked for more. */
+function clock(times: readonly string[]): () => string {
+  const queue = [...times]
+  return () => {
+    const next = queue.shift()
+    if (!next) throw new Error('clock: no more times')
+    return next
+  }
+}
+
+function runner(overrides: Partial<TurnDeps> = {}) {
+  return createTurnRunner({
+    gateway: createMockGateway(main),
+    repo,
+    now: clock(main.events.map((e) => e.at)),
+    newDecisionId: () => main.decision_id,
+    ...overrides,
+  })
+}
+
+const userText = (i: number) => (main.events[i] as { user_text: string }).user_text
+
+function expectKind<K extends TurnOutcome['kind']>(outcome: TurnOutcome, kind: K) {
+  expect(outcome.kind).toBe(kind)
+  return outcome as Extract<TurnOutcome, { kind: K }>
+}
+
+/** Starts the main fixture's decision through the frame review, unchanged. */
+async function start(turns: ReturnType<typeof runner>): Promise<string> {
+  const review = expectKind(await turns.send(userText(0), null), 'frame_review')
+  return turns.confirmFrame(review.pending)
+}
+
+describe('turn orchestrator', () => {
+  it('drives the main fixture to its expected log and final state', async () => {
+    const turns = runner()
+
+    const id = await start(turns)
+    expectKind(await turns.send(userText(1), id), 'decision')
+    expectKind(await turns.send(userText(2), id), 'clarify')
+    expectKind(await turns.send(userText(3), id), 'decision')
+    const meta = expectKind(await turns.send('/transparency', id), 'meta')
+    await turns.grade(id, 'p2', 'held')
+
+    expect(meta.command).toBe('transparency')
+    const stored = await repo.loadDecision(id)
+    // Byte for byte as canonical JSON, the form the hashes cover (log.json has sorted keys).
+    expect(canonical(stored?.log)).toBe(canonical(expectedLog('rent-or-buy')))
+    expect(stored?.state).toEqual(expectedFinal('rent-or-buy'))
+  })
+
+  it('writes nothing for a vague first message', async () => {
+    const turns = runner()
+
+    expect(await turns.send('hmm', null)).toEqual({ kind: 'too_vague' })
+    expect(await repo.listDecisions()).toEqual([])
+  })
+
+  it('writes nothing when the first turn fails its checks', async () => {
+    const gateway = createMockGateway(main)
+    const broken: Gateway = {
+      ...gateway,
+      frameTurn: async (text, opts) => {
+        const result = await gateway.frameTurn(text, opts)
+        if (result.ok) result.output.frame.criteria[0]!.weight += 15
+        return result
+      },
+    }
+
+    const outcome = await runner({ gateway: broken }).send(userText(0), null)
+
+    expect(expectKind(outcome, 'not_started').reason).toMatch(/weights_sum_100/)
+    expect(await repo.listDecisions()).toEqual([])
+  })
+
+  it('logs the first turn plus a frame edit when the user changed the frame', async () => {
+    const turns = runner({ now: clock(['2026-10-30T10:12:00+05:30', '2026-10-30T10:13:00+05:30']) })
+    const review = expectKind(await turns.send(userText(0), null), 'frame_review')
+
+    const id = await turns.confirmFrame(review.pending, {
+      labels: [{ kind: 'option', id: 'rent', label: 'Keep renting' }],
+    })
+
+    const stored = await repo.loadDecision(id)
+    expect(stored?.log.map((e) => e.kind)).toEqual(['decision', 'frame_edit'])
+    expect(stored?.state.v).toBe(2)
+  })
+
+  it('asks before applying a low-confidence route, then logs a comment', async () => {
+    const gateway = createMockGateway(main)
+    const unsure: Gateway = {
+      ...gateway,
+      route: async (text, ctx) => ({ ...(await gateway.route(text, ctx)), confidence: 0.58 }),
+    }
+    const turns = runner({ gateway: unsure })
+    const id = await start(turns)
+
+    const asked = expectKind(await turns.send(userText(1), id), 'confirm_low_confidence')
+    const comment = await turns.resolveLowConfidence(id, asked.text, asked.route, false)
+
+    const { log } = (await repo.loadDecision(id))!
+    expect(expectKind(comment, 'clarify').state.v).toBe(1)
+    expect(log.at(-1)).toMatchObject({ kind: 'clarify', user_choice: 'comment' })
+  })
+
+  it('applies a low-confidence route when the user says yes, as source "user"', async () => {
+    const gateway = createMockGateway(main)
+    const unsure: Gateway = {
+      ...gateway,
+      route: async (text, ctx) => ({ ...(await gateway.route(text, ctx)), confidence: 0.58 }),
+    }
+    const turns = runner({ gateway: unsure })
+    const id = await start(turns)
+
+    const asked = expectKind(await turns.send(userText(1), id), 'confirm_low_confidence')
+    const applied = await turns.resolveLowConfidence(id, asked.text, asked.route, true)
+
+    expect(expectKind(applied, 'decision').state.v).toBe(2)
+    expect((await repo.loadDecision(id))!.log.at(-1)).toMatchObject({
+      route: { route: 'adds_evidence', confidence: 0.58, source: 'user' },
+    })
+  })
+
+  it('keeps the version on a vague message and applies it on "apply it anyway"', async () => {
+    const turns = runner()
+    const id = await start(turns)
+    expectKind(await turns.send(userText(1), id), 'decision')
+
+    const clarify = expectKind(await turns.send(userText(2), id), 'clarify')
+    const seq = (await repo.loadDecision(id))!.log.length
+    const override = await turns.applyAnyway(id, seq)
+
+    expect(clarify.state.v).toBe(2)
+    expect(expectKind(override, 'decision').state.v).toBe(3)
+    expect((await repo.loadDecision(id))!.log.at(-1)).toMatchObject({
+      kind: 'decision',
+      route: { route: 'adds_evidence', confidence: 1, source: 'user' },
+      override_of: seq,
+    })
+  })
+
+  it('logs a failed turn when the output breaks an invariant, and keeps the version', async () => {
+    const gateway = createMockGateway(main)
+    const broken: Gateway = {
+      ...gateway,
+      decisionTurn: async (...args) => {
+        const result = await gateway.decisionTurn(...args)
+        if (result.ok) result.output.record.scores.confidence = 140
+        return result
+      },
+    }
+    const turns = runner({ gateway: broken })
+    const id = await start(turns)
+
+    const outcome = expectKind(await turns.send(userText(1), id), 'failed')
+
+    expect(outcome.reason).toMatch(/^invariants: /)
+    expect(outcome.prose).toBeTruthy()
+    expect(outcome.state.v).toBe(1)
+    expect((await repo.loadDecision(id))!.log.at(-1)).toMatchObject({ kind: 'failed' })
+  })
+
+  it('logs a failed turn the Worker reported, with its prose for the card', async () => {
+    const gateway = createMockGateway({ events: main.events.slice(0, 1) })
+    const turns = runner({ gateway })
+    const id = await start(turns)
+
+    const outcome = expectKind(
+      await turns.send('We would stay at least seven years here.', id),
+      'failed',
+    )
+
+    expect(outcome).toMatchObject({ reason: 'mock_exhausted', state: { v: 1 } })
+  })
+
+  it('asks before a /rewind and writes nothing until confirmed', async () => {
+    const turns = runner()
+    const id = await start(turns)
+    expectKind(await turns.send(userText(1), id), 'decision')
+
+    expect(await turns.send('/rewind v1', id)).toEqual({ kind: 'confirm_rewind', toV: 1 })
+    expect((await repo.loadDecision(id))!.state.v).toBe(2)
+
+    const rewound = await turns.rewind(id, 1)
+    expect(rewound).toMatchObject({ v: 3, cause: 'rewind', base_v: 1 })
+  })
+
+  it('answers a free-form meta question without changing the version', async () => {
+    const gateway = createMockGateway(main)
+    const metaRoute: Gateway = {
+      ...gateway,
+      route: async (text, ctx) => {
+        const routed = await gateway.route(text, ctx)
+        return ctx.no_decision ? routed : { ...routed, route: 'meta' }
+      },
+    }
+    const turns = runner({ gateway: metaRoute })
+    const id = await start(turns)
+
+    const outcome = expectKind(await turns.send('Why is risk so high?', id), 'meta')
+
+    expect(outcome.answer).toBeTruthy()
+    expect(outcome.state.v).toBe(1)
+  })
+})
