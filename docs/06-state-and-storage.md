@@ -22,7 +22,7 @@ type LogEntry = {
   user_text?: string;
   route?: { route: Route; confidence: number; source: 'jev' | 'model' | 'rule' | 'user' };  // 'user' = "apply it anyway" or the low-confidence prompt; the router's `reason` is not logged
   override_of?: number;        // seq of the clarify entry the user overrode
-  model?: string;              // e.g. 'anthropic/claude-sonnet-5.5'
+  model?: string;              // e.g. 'google/gemini-3.8-flash'
   prompt_version?: string;     // every prompt assembled, joined with '+', e.g. 'shared-rules@1+decision-turn@1'
   output?: FrameTurnOutput | DecisionTurnOutput;   // after the record guard removed any off-topic items
   guard_findings?: { path: string; text: string; probability: number }[];   // decision, if the guard ran

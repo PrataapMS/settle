@@ -39,6 +39,9 @@ const SecretsSchema = z.object({
   SESSION_SECRET: strongSecret,
   SESSION_SECRET_PREVIOUS: strongSecret.optional(),
   IP_HASH_SECRET: strongSecret,
+  // Optional here so mock mode and the non-model endpoints work without it; the OpenRouter
+  // client answers 503 and raises an alert when a live call has no key.
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
   JEV_API_KEY: z.string().min(1).optional(),
 })
 
@@ -59,6 +62,7 @@ export interface Secrets {
   sessionSecret: string
   sessionSecretPrevious: string | undefined
   ipHashSecret: string
+  openRouterApiKey: string | undefined
 }
 
 export interface AppConfig {
@@ -113,6 +117,7 @@ export function loadConfig(env: Env): AppConfig {
       sessionSecret: secrets.data.SESSION_SECRET,
       sessionSecretPrevious: secrets.data.SESSION_SECRET_PREVIOUS,
       ipHashSecret: secrets.data.IP_HASH_SECRET,
+      openRouterApiKey: secrets.data.OPENROUTER_API_KEY,
     },
   }
 }

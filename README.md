@@ -176,7 +176,7 @@ Settle is built in phases, from the core engine up to a public release. The deci
 | P1 | The decision engine, exact and testable | ✅ Done |
 | P2 | Your decisions saved locally, export and import, rewind | 🚧 Next |
 | P3 | The full app with a built-in demo model | Planned |
-| P4 | Real conversations with live AI models | Planned |
+| P4 | Real conversations with live AI models | 🚧 In progress |
 | P5 | Faster, cheaper turn checks | Planned |
 | P6 | Scenario evals, offline PWA, polish | Planned |
 | P7 | Security review and **v1.0.0** | Planned |

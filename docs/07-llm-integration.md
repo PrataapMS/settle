@@ -26,7 +26,7 @@ X-OpenRouter-Title: Settle                   (optional; X-Title also accepted)
 
 ```json
 {
-  "model": "anthropic/claude-sonnet-5.5",
+  "model": "google/gemini-3.8-flash",
   "messages": [
     {"role": "system", "content": "<shared-rules + turn prompt, placeholders filled>"},
     {"role": "user", "content": "<user's message, unchanged>"}
@@ -35,16 +35,17 @@ X-OpenRouter-Title: Settle                   (optional; X-Title also accepted)
     "type": "json_schema",
     "json_schema": {"name": "settle_decision_turn", "strict": true, "schema": { "...": "schemas/decision-turn-output.schema.json without $schema/title" }}
   },
-  "provider": {"require_parameters": true, "data_collection": "deny"},
-  "max_tokens": 6000,
-  "temperature": 0.3
+  "provider": {"require_parameters": true, "data_collection": "deny", "zdr": true},
+  "max_tokens": 8000
 }
 ```
 
 - `provider.require_parameters: true` sends the request only to providers that support every parameter you sent, including `response_format`. Without it, a provider that ignores the schema can be chosen silently.
 - Strict schema enforcement is native only on some providers; others treat the schema as a strong hint. Always validate with Zod.
-- Consider the `response-healing` plugin for non-streaming JSON (check the plugin syntax in OpenRouter's docs during spike S1).
-- Read `choices[0].message.content`, then `JSON.parse`, then Zod. Treat `finish_reason` `length` as a failure to retry with a higher `max_tokens`, and `content_filter` as a failure with no retry.
+- No `temperature`: some models list no endpoint that accepts it, and with `require_parameters` the request then finds no provider (404).
+- Models that reason spend part of `max_tokens` on reasoning, so frame and decision turns get 8000.
+- The `response-healing` plugin is not used: it repairs JSON syntax only, and the failures seen were valid JSON with the wrong shape.
+- Read `choices[0].message.content`, then `JSON.parse`, then Zod. Accept only `finish_reason: "stop"`: truncated output can still parse with trailing fields missing. Any other reason is a failed attempt that goes to the repair step; `content_filter` gets no repair.
 - Record `usage.prompt_tokens`, `usage.completion_tokens` and `usage.cost` in telemetry.
 - Parameters a model doesn't support are ignored, not rejected. That's another reason to keep `require_parameters` on.
 
@@ -56,12 +57,14 @@ v1 is non-streaming: one call returns the whole record, and the UI shows a progr
 
 | Condition | Action |
 |---|---|
-| Network error, 429, 5xx | Retry up to 2 times (1 s, then 3 s, with jitter). OpenRouter already falls back across providers on 5xx and rate limits. |
-| No response after 45 s | The Worker aborts with `AbortController` and answers 504; the browser offers Retry |
+| Network error, 408, 429, 5xx | Retry up to 2 times (1 s, then 3 s, with jitter); then 502 `upstream_unavailable`. OpenRouter already falls back across providers on 5xx and rate limits. |
+| No response after 45 s (all attempts together) | The Worker aborts the call and answers 504 `upstream_timeout`; the browser offers Retry |
 | 401 (bad key) or 402 (out of credits) | No retry; answer 503 `service_unavailable` and log `alert=upstream_auth`. The browser never sees the upstream message |
+| 400, 403, 404 (request refused: schema, parameters, moderation, no provider) | No retry; answer 502 `upstream_unavailable` and log `alert=upstream_rejected` |
+| A 200 whose body is not a chat completion | 502 `upstream_unavailable`, `alert=upstream_malformed` |
 | Invalid JSON, Zod failure or invariant failure | One repair call (`prompts/repair.md`), then give up as `failed` |
 
-Confirm the exact meaning of each error code against OpenRouter's error-handling docs during spike S1, and map them in `worker/llm/openrouter.ts`. Retries run in the Worker; each attempt is metered.
+`worker/llm/openrouter.ts` holds this mapping. Retries run in the Worker; each attempt is metered.
 
 ### Where calls run and where keys live
 
@@ -85,10 +88,10 @@ Every OpenRouter and Jev call is made by the Cloudflare Worker (`worker/llm/`). 
 The Worker adds to every request:
 
 ```json
-"provider": {"require_parameters": true, "data_collection": "deny"}
+"provider": {"require_parameters": true, "data_collection": "deny", "zdr": true}
 ```
 
-`data_collection: "deny"` restricts routing to providers that don't store or train on prompts. Spike S1 checks that the chosen models still have a provider under this rule, and whether `zdr: true` (zero data retention) is available for them; if it is, turn it on.
+`data_collection: "deny"` restricts routing to providers that don't store or train on prompts, and `zdr: true` to endpoints with zero data retention. The allowlisted models still have a provider under both.
 
 ### Models (server-side allowlist)
 
@@ -96,10 +99,10 @@ The Worker holds the allowlist in `wrangler.jsonc` `vars` (`MODEL_ALLOWLIST`). S
 
 | Setting | Default | Notes |
 |---|---|---|
-| Reasoning model | `anthropic/claude-sonnet-5.5` | Must list `response_format` / structured outputs on its OpenRouter page |
+| Reasoning model | `google/gemini-3.8-flash` | Must accept the full frame-turn and decision-turn schemas as strict `json_schema`. Claude models refuse them ("compiled grammar is too large"), so they stay off the allowlist until the schemas are split |
 | Router fallback model | a small, fast model, e.g. `anthropic/claude-haiku-5.5` | Check exact ids on openrouter.ai/models |
-| Temperature | 0.3 (reasoning), 0 (router) | Fixed in the Worker |
-| `max_tokens` | 6000 (frame and decision turns), 300 (router), 600 (meta) | Fixed in the Worker; also bounds cost per call |
+| Temperature | not sent | See Request |
+| `max_tokens` | 8000 (frame and decision turns), 300 (router), 600 (meta) | Fixed in the Worker; also bounds cost per call |
 
 Model and prompt versions are written into every log entry, so evals can compare them.
 
