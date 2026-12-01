@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { MAX_TEXT_CHARS } from '@/core/schema'
 import type { DecisionEntry } from '@/core/schema'
 import type { LoadedDecision } from '@/store/repo'
+import { useCountdown } from '@/lib/use-countdown'
 import { Eyebrow } from './parts'
 
 /** Follow-up suggestions: the latest record's, plus /transparency until a meta turn at this version. */
@@ -28,6 +29,8 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
   const setDraft = useConversation((s) => s.setDraft)
   const send = useConversation((s) => s.send)
   const busy = useConversation((s) => s.pending !== null || s.frameReview !== null)
+  const blocked = useConversation((s) => s.blocked)
+  const blockedFor = useCountdown(blocked?.until ?? null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const chips = suggestions(decision)
 
@@ -62,6 +65,14 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
             </div>
           </div>
         )}
+        {blocked && blockedFor > 0 && (
+          <p
+            role="status"
+            className="rounded-md border border-sec-need/40 bg-sec-need/10 px-3 py-2 text-sm"
+          >
+            {blocked.error.message} Reading and export still work.
+          </p>
+        )}
         <label htmlFor="composer">
           <Eyebrow>{decision ? 'Follow up' : 'Your decision'}</Eyebrow>
         </label>
@@ -74,6 +85,7 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
+            disabled={blockedFor > 0}
             placeholder={
               decision
                 ? 'Add facts, push back, or type /transparency'
@@ -84,7 +96,7 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
           <Button
             size="lg"
             className="h-11"
-            disabled={busy || !draft.trim()}
+            disabled={busy || blockedFor > 0 || !draft.trim()}
             onClick={() => void send()}
           >
             <SendIcon /> Send
