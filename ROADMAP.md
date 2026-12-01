@@ -35,23 +35,23 @@ The pure TypeScript engine that owns every number, so a confident tone can never
 - ✅ Rewind to any earlier version without losing history
 - ✅ Settings and checklists that persist
 
-## P3 · The full app, with a demo model 🚧
+## P3 · The full app ✅
 
-Everything works end to end against a built-in mock model, so you can try Settle with no keys.
+Everything works end to end: conversation, decision panel, frame review and local storage, tested against a scripted model.
 
-- Conversation on the left, live decision panel on the right; a switch on phones
-- Direction, scores, open questions, the scoring matrix and gates
-- What changed, the next 72 hours, stress tests and long-term wellbeing
-- Predictions you grade later, so Settle's calibration stays honest
-- Review and edit the decision frame before it's applied
-- Keyboard friendly, WCAG 2.2 AA, desktop and phone
+- ✅ Conversation on the left, live decision panel on the right; a switch on phones
+- ✅ Direction, scores, open questions, the scoring matrix and gates
+- ✅ What changed, the next 72 hours, stress tests and long-term wellbeing
+- ✅ Predictions you grade later, so Settle's calibration stays honest
+- ✅ Review and edit the decision frame before it's applied
+- ✅ Keyboard friendly, checked with axe in all four themes, desktop and phone
 
 ## P4 · Live AI 🚧
 
 - Real conversations through Settle's own server; no key ever reaches your browser
 - Every AI reply validated against strict schemas, with one repair attempt
 - Messages that don't move the decision never change it
-- Slash commands, usage meters and clear limit messages
+- ✅ Slash commands, usage meters and clear limit messages
 
 ## P5 · Faster turn checks ⏳
 
