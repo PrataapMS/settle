@@ -4,6 +4,8 @@ import { useView, type SectionId } from '@/app/view-store'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCountdown } from '@/lib/use-countdown'
+import { ruleRouter } from '@/api/rule-router'
+import { metaAnswer } from './meta-templates'
 import { RUNG_LABEL } from '@/core/format'
 import { replay } from '@/core/replay'
 import type { DecisionEntry, LogEntry, State } from '@/core/schema'
@@ -109,7 +111,16 @@ function Entries({ decision }: { decision: LoadedDecision }) {
           />
         )
       case 'meta':
-        return <MetaItem key={entry.seq} {...props} text={entry.user_text} route={entry.route} />
+        return (
+          <MetaItem
+            key={entry.seq}
+            {...props}
+            text={entry.user_text}
+            route={entry.route}
+            state={v === state.v ? state : versions[v - 1]!}
+            previous={versions[v - 2] ?? null}
+          />
+        )
       case 'clarify':
         return (
           <ClarifyItem
@@ -209,13 +220,20 @@ function MetaItem({
   v,
   text,
   route,
+  state,
+  previous,
 }: {
   seq: number
   v: number
   text: string
   route: DecisionEntry['route']
+  state: State
+  previous: State | null
 }) {
-  const answer = useConversation((s) => s.answers[seq])
+  const modelAnswer = useConversation((s) => s.answers[seq])
+  const rule = ruleRouter(text)
+  const answer =
+    modelAnswer ?? (rule?.kind === 'meta' ? metaAnswer(rule.command, state, previous) : undefined)
   const openSection = useView((s) => s.openSection)
 
   return (
