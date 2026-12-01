@@ -1,27 +1,17 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ReplayError, type NewEntry } from '@/core/replay'
-import type { LogEntry, State } from '@/core/schema'
+import { ReplayError } from '@/core/replay'
+import type { State } from '@/core/schema'
+import {
+  conversation,
+  expectedFinal,
+  expectedLog,
+  FIXTURES,
+  storeFixture,
+  type Fixture,
+} from '@/test/fixtures'
 import { SettleDb } from './db'
 import { ConflictError, createRepository, type Repository } from './repo'
-
-type Conversation = { decision_id: string; events: NewEntry[] }
-
-const conversations = import.meta.glob<Conversation>('/fixtures/*/conversation.json', {
-  eager: true,
-  import: 'default',
-})
-const expected = import.meta.glob<unknown>('/fixtures/*/expected/{log,final-state}.json', {
-  eager: true,
-  import: 'default',
-})
-
-const FIXTURES = ['rent-or-buy', 'rent-or-buy-edits'] as const
-const conversation = (fixture: string) => conversations[`/fixtures/${fixture}/conversation.json`]!
-const expectedLog = (fixture: string) =>
-  expected[`/fixtures/${fixture}/expected/log.json`] as LogEntry[]
-const expectedFinal = (fixture: string) =>
-  expected[`/fixtures/${fixture}/expected/final-state.json`] as State
 
 let db: SettleDb
 let repo: Repository
@@ -35,14 +25,7 @@ afterEach(async () => {
   await db.delete()
 })
 
-/** Stores a fixture through the repository, one entry at a time, as the app would. */
-async function store(fixture: string, count?: number): Promise<string> {
-  const { decision_id, events } = conversation(fixture)
-  const [first, ...rest] = events.slice(0, count)
-  await repo.createDecision(decision_id, [first!])
-  for (const event of rest) await repo.appendEntry(decision_id, event)
-  return decision_id
-}
+const store = (fixture: Fixture, count?: number) => storeFixture(repo, fixture, count)
 
 describe('repository', () => {
   it.each(FIXTURES)('stores %s and reproduces its log and final state', async (fixture) => {

@@ -1,7 +1,13 @@
-import { Dexie } from 'dexie'
 import { appendEntry as chainEntry, replay, type NewEntry } from '@/core/replay'
 import { State, type LogEntry } from '@/core/schema'
-import type { DecisionRow, SettleDb } from './db'
+import { decisionLog, deleteDecisionData, type DecisionRow, type SettleDb } from './db'
+import {
+  commitImport,
+  exportDecision,
+  prepareImport,
+  type ExportOptions,
+  type PreparedImport,
+} from './transfer'
 
 export interface LoadedDecision {
   row: DecisionRow
@@ -16,12 +22,6 @@ export class ConflictError extends Error {
 
 const at = (entry: LogEntry): number => Date.parse(entry.at)
 
-function logRange(db: SettleDb, decisionId: string) {
-  return db.log
-    .where('[decision_id+seq]')
-    .between([decisionId, Dexie.minKey], [decisionId, Dexie.maxKey])
-}
-
 /**
  * Decision storage (docs/06). The log is authoritative and append-only; `decisions.state` caches
  * `replay(log)`. Entries are hashed and replayed before any write, so an entry the engine refuses
@@ -29,7 +29,7 @@ function logRange(db: SettleDb, decisionId: string) {
  */
 export function createRepository(db: SettleDb) {
   async function readLog(decisionId: string): Promise<LogEntry[]> {
-    return logRange(db, decisionId).toArray()
+    return decisionLog(db, decisionId).toArray()
   }
 
   return {
@@ -67,7 +67,7 @@ export function createRepository(db: SettleDb) {
       const { state } = replay([...log, entry])
 
       await db.transaction('rw', db.decisions, db.log, async () => {
-        const head = await logRange(db, decisionId).last()
+        const head = await decisionLog(db, decisionId).last()
         if (head?.hash !== entry.prev_hash) {
           throw new ConflictError(`Decision ${decisionId} changed; reload it.`)
         }
@@ -105,13 +105,16 @@ export function createRepository(db: SettleDb) {
 
     /** Deletes a decision with its log, checklist ticks and telemetry. */
     async deleteDecision(decisionId: string): Promise<void> {
-      await db.transaction('rw', [db.decisions, db.log, db.checks, db.telemetry], async () => {
-        await db.decisions.delete(decisionId)
-        await logRange(db, decisionId).delete()
-        await db.checks.where('decision_id').equals(decisionId).delete()
-        await db.telemetry.where('decision_id').equals(decisionId).delete()
-      })
+      await db.transaction('rw', [db.decisions, db.log, db.checks, db.telemetry], () =>
+        deleteDecisionData(db, decisionId),
+      )
     },
+
+    exportDecision: (decisionId: string, options: ExportOptions) =>
+      exportDecision(db, decisionId, options),
+    prepareImport: (file: Blob) => prepareImport(db, file),
+    commitImport: (prepared: PreparedImport, options?: { replace?: boolean }) =>
+      commitImport(db, prepared, options),
   }
 }
 
