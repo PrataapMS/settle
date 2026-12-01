@@ -87,6 +87,18 @@ describe('conversation column', () => {
     expect(screen.getByRole('button', { name: 'Clearance' })).toBeInTheDocument()
   })
 
+  it('answers /assumptions from the state without a model call', async () => {
+    const user = renderConversation()
+    await startDecision(user)
+
+    await say(user, '/assumptions')
+
+    expect(
+      await screen.findByText(/The direction at v1 rests on these assumptions:/),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Decision state unchanged · v1')).toBeInTheDocument()
+  })
+
   it('replies without saving anything when the first message is vague', async () => {
     const user = renderConversation()
 
