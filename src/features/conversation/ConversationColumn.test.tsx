@@ -38,7 +38,7 @@ async function say(user: ReturnType<typeof userEvent.setup>, text: string) {
 async function startDecision(user: ReturnType<typeof userEvent.setup>) {
   await say(user, said(0))
   const dialog = await screen.findByRole('dialog', { name: 'Review the frame' })
-  expect(within(dialog).getByText('Rent')).toBeInTheDocument()
+  expect(within(dialog).getByRole('textbox', { name: 'Option 1 name' })).toHaveValue('Rent')
   await user.click(within(dialog).getByRole('button', { name: 'Start with this frame' }))
   return screen.findByRole('article', { name: 'Turn 1' })
 }
@@ -94,6 +94,33 @@ describe('conversation column', () => {
 
     expect(await screen.findByText(/Tell me what you're deciding between/)).toBeInTheDocument()
     expect(await repository.listDecisions()).toEqual([])
+  })
+
+  it('logs a frame edit when the first frame is changed, and blocks weights off 100', async () => {
+    const user = renderConversation()
+    await say(user, said(0))
+    const dialog = await screen.findByRole('dialog', { name: 'Review the frame' })
+    const start = within(dialog).getByRole('button', { name: 'Start with this frame' })
+
+    const name = within(dialog).getByRole('textbox', { name: 'Option 1 name' })
+    await user.clear(name)
+    await user.type(name, 'Keep renting')
+    const slider = within(dialog).getAllByRole('slider')[0]!
+    slider.focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(within(dialog).getByText('99 of 100')).toBeInTheDocument()
+    expect(start).toBeDisabled()
+    await user.keyboard('{ArrowRight}')
+    await user.click(start)
+
+    const id = settingsStore.getState().current_decision!
+    await waitFor(async () =>
+      expect((await repository.loadDecision(id))?.log.map((e) => e.kind)).toEqual([
+        'decision',
+        'frame_edit',
+      ]),
+    )
+    expect((await repository.loadDecision(id))?.state.frame.options[0]?.label).toBe('Keep renting')
   })
 
   it('fills the composer from a suggestion chip', async () => {

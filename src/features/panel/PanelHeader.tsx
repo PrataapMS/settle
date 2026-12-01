@@ -1,13 +1,21 @@
-import { AlertTriangleIcon } from 'lucide-react'
+import { AlertTriangleIcon, MoreHorizontalIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useConversation } from '@/app/conversation'
 import { useView } from '@/app/view-store'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Progress } from '@/components/ui/progress'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { LogEntry, StakesRegister } from '@/core/schema'
 import { StatusBadge, Tag, clockTime } from '@/features/conversation/parts'
+import { formatValue } from '@/core/format'
+import { settingsStore } from '@/store'
 import { copyFormatted, copyJson, copyMarkdown } from './copy'
 import type { PanelData } from './use-panel'
 
@@ -27,8 +35,9 @@ export function PanelHeader({ panel, log }: { panel: PanelData; log: readonly Lo
   const selectVersion = useView((s) => s.selectVersion)
   const openSection = useView((s) => s.openSection)
   const pending = useConversation((s) => s.pending)
-  const accept = useConversation((s) => s.acceptProposal)
-  const dismiss = useConversation((s) => s.dismissProposal)
+  const openFrameDialog = useView((s) => s.openFrameDialog)
+  const askRewind = useConversation((s) => s.askRewind)
+  const setDraft = useConversation((s) => s.setDraft)
   const lastKind = log.at(-1)?.kind
   const fresh = isLatest && log.at(-1)?.seq === latest.entry.seq && latest.v > 1
   const superseded = new Set(latest.state.superseded)
@@ -107,6 +116,40 @@ export function PanelHeader({ panel, log }: { panel: PanelData; log: readonly Lo
           <Button variant="outline" size="sm" onClick={() => void copyJson(view)}>
             JSON
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" aria-label="More actions">
+                <MoreHorizontalIcon />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                disabled={proposal !== null}
+                onSelect={() => openFrameDialog('edit')}
+              >
+                {proposal ? 'Edit frame (accept or dismiss the proposal first)' : 'Edit frame'}
+              </DropdownMenuItem>
+              {!isLatest && !superseded.has(view.v) && (
+                <DropdownMenuItem onSelect={() => askRewind(view.v)}>
+                  Restore v{view.v} as a new version
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                onSelect={() => {
+                  const facts = latest.state.frame.inputs.flatMap((input) => {
+                    const known = latest.state.inputs[input.id]
+                    return known ? [`${input.label}: ${formatValue(known.value, input.unit)}`] : []
+                  })
+                  settingsStore.getState().update({ current_decision: null })
+                  setDraft(
+                    `Help me decide between ${latest.state.frame.options.map((o) => o.label).join(', ')} (${latest.state.title}).${facts.length ? ` What I know so far: ${facts.join('; ')}.` : ''}`,
+                  )
+                }}
+              >
+                Start a new decision from this one
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -134,14 +177,9 @@ export function PanelHeader({ panel, log }: { panel: PanelData; log: readonly Lo
           <span>
             <strong className="font-semibold">Proposed frame change:</strong> {proposal.reason}
           </span>
-          <span className="flex gap-2">
-            <Button size="sm" onClick={() => void accept()}>
-              Accept
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => void dismiss()}>
-              Dismiss
-            </Button>
-          </span>
+          <Button size="sm" onClick={() => openFrameDialog('proposal')}>
+            Review proposal
+          </Button>
         </Banner>
       )}
       {record.stakes_register === 'health-safety-high' && (
