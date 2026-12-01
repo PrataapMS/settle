@@ -102,7 +102,7 @@ describe('POST /api/frame-turn', () => {
       output: frameOutput,
       meta: {
         model: 'google/gemini-3.8-flash',
-        prompt_version: 'shared-rules@1+frame-turn@1',
+        prompt_version: 'shared-rules@1+frame-turn@2',
         usage: { prompt_tokens: 1000, completion_tokens: 2000, cost: COST },
       },
     })
