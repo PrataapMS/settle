@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, threadToMarkdown, toContractJson, toHtml, toMarkdown } from '@/core/format'
+import {
+  escapeHtml,
+  formatComputed,
+  threadToMarkdown,
+  toContractJson,
+  toHtml,
+  toMarkdown,
+} from '@/core/format'
 import type { LogEntry } from '@/core/schema'
 import { selectVersionView } from '@/core/view'
 import type { VersionView } from '@/core/view'
@@ -149,5 +156,18 @@ describe('threadToMarkdown', () => {
     expect(md).toContain('*You accepted the proposed frame change.*')
     expect(md).toContain('*You restored v2.*')
     expect(md).toContain('**You:** Help me decide between renting a house or buying a house?')
+  })
+})
+
+describe('formatComputed', () => {
+  it('keeps one decimal at most for percents', () => {
+    expect(formatComputed(21.2135, '%')).toBe('21.2%')
+    expect(formatComputed(35, '%')).toBe('35%')
+    expect(formatComputed(8.65, '% a year')).toBe('8.7% a year')
+  })
+
+  it('leaves other units to formatValue', () => {
+    expect(formatComputed(76368.4445, 'INR/month')).toBe('76,368.4445 INR/month')
+    expect(formatComputed(null, '%')).toBe('Unknown')
   })
 })

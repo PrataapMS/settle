@@ -2,7 +2,7 @@ import type { VersionView } from '@/core/view'
 import {
   BOUND_LABEL,
   causeLine,
-  formatValue,
+  formatComputed,
   GATE_LABEL,
   headline,
   optionLabel,
@@ -77,7 +77,7 @@ export function versionBlocks(view: VersionView): Block[] {
         `${g.label}${g.protective ? '' : ' (advisory)'}${g.is_new ? ' (new)' : ''}`,
         g.threshold_text,
         GATE_LABEL[g.status],
-        formatValue(g.value, unitOf(state, g.subject)),
+        formatComputed(g.value, unitOf(state, g.subject)),
       ]),
     },
   )
