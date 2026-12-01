@@ -147,6 +147,7 @@ Copy `.dev.vars.example` to `.dev.vars` and add a development OpenRouter key wit
 | `pnpm test` | Unit, component, golden, schema parity and Worker security tests | now |
 | `pnpm test:golden` | Golden fixtures only: the engine replays each fixture and must match the reference engine | now |
 | `pnpm test:e2e` | Playwright end-to-end flows with axe and CSP checks | now |
+| `pnpm eval:router` | Router eval against the live router model (costs about a cent) | P4 |
 | `pnpm eval` | Router and scenario evals against live models (costs credits) | P6 |
 
 ## Project structure

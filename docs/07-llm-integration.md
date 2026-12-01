@@ -100,7 +100,7 @@ The Worker holds the allowlist in `wrangler.jsonc` `vars` (`MODEL_ALLOWLIST`). S
 | Setting | Default | Notes |
 |---|---|---|
 | Reasoning model | `google/gemini-3.8-flash` | Must accept the full frame-turn and decision-turn schemas as strict `json_schema`. Claude models refuse them ("compiled grammar is too large"), so they stay off the allowlist until the schemas are split |
-| Router fallback model | a small, fast model, e.g. `anthropic/claude-haiku-5.5` | Check exact ids on openrouter.ai/models |
+| Router fallback model | `google/gemini-3.1-flash-lite` | Fixed in the Worker (`worker/llm/router.ts`). Chosen by the router eval: 100% on `fixtures/router-cases.json`, p95 about 1.5 s, about $0.0002 per check (`evals/reports/router-eval.md`) |
 | Temperature | not sent | See Request |
 | `max_tokens` | 8000 (frame and decision turns), 300 (router), 600 (meta) | Fixed in the Worker; also bounds cost per call |
 
