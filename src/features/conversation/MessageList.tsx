@@ -6,6 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCountdown } from '@/lib/use-countdown'
 import { ruleRouter } from '@/api/rule-router'
 import { metaAnswer } from './meta-templates'
+import { duePredictions } from './due-predictions'
+import { useNow } from '@/lib/use-now'
 import { RUNG_LABEL } from '@/core/format'
 import { replay } from '@/core/replay'
 import type { DecisionEntry, LogEntry, State } from '@/core/schema'
@@ -72,6 +74,7 @@ export function MessageList({ decision }: { decision: LoadedDecision | null }) {
   return (
     <div ref={listRef} className="mx-auto flex max-w-[760px] flex-col gap-[22px]">
       {decision && <Entries decision={decision} />}
+      {decision && <DuePredictions decision={decision} />}
       {notice && <NoticeItem />}
       {lowConfidence && <LowConfidenceItem text={lowConfidence.text} />}
       {pending && (
@@ -402,6 +405,63 @@ function SystemLine({ entry, state, v }: { entry: LogEntry; state: State; v: num
       {text} · {clockTime(entry.at)}
     </p>
   )
+}
+
+const DUE_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+
+/** Asks about predictions whose check date has passed, once each (docs/08, Due prediction). */
+function DuePredictions({ decision }: { decision: LoadedDecision }) {
+  const now = useNow()
+  const grade = useConversation((s) => s.grade)
+  const due = duePredictions(decision.state, decision.log, now)
+
+  return due.map((prediction) => (
+    <article
+      key={prediction.id}
+      aria-label={`Prediction from v${prediction.made_in}`}
+      className="flex flex-col gap-3"
+    >
+      <SettleSide>
+        <TurnCard>
+          <div className="flex flex-wrap items-center gap-2">
+            <Eyebrow className="text-primary">Prediction due</Eyebrow>
+            <Tag>
+              v{prediction.made_in} · checked {DUE_DATE.format(Date.parse(prediction.check_at))}
+            </Tag>
+          </div>
+          <p>{prediction.text}</p>
+          <p className="text-[13px] text-muted-foreground">
+            Did it hold? Your answer sets Settle's calibration.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              className="min-h-11"
+              onClick={() => void grade(prediction.id, 'held')}
+            >
+              Held
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              onClick={() => void grade(prediction.id, 'missed')}
+            >
+              Did not hold
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              onClick={() => void grade(prediction.id, 'open')}
+            >
+              Too early
+            </Button>
+          </div>
+        </TurnCard>
+      </SettleSide>
+    </article>
+  ))
 }
 
 function NoticeItem() {
