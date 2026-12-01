@@ -142,6 +142,18 @@ export function createRepository(db: SettleDb) {
       })
     },
 
+    /** "Clear local data": every decision with its log, ticks and telemetry. Settings stay. */
+    async clearAll(): Promise<void> {
+      await db.transaction('rw', [db.decisions, db.log, db.checks, db.telemetry], () =>
+        Promise.all([
+          db.decisions.clear(),
+          db.log.clear(),
+          db.checks.clear(),
+          db.telemetry.clear(),
+        ]),
+      )
+    },
+
     exportDecision: (decisionId: string, options: ExportOptions) =>
       exportDecision(db, decisionId, options),
     prepareImport: (file: Blob) => prepareImport(db, file),

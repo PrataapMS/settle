@@ -19,7 +19,13 @@ async function openWithViolationRecorder(page: Page): Promise<void> {
   expect(response?.headers()['content-security-policy']).toContain(
     "require-trusted-types-for 'script'",
   )
-  await expect(page.getByRole('heading', { name: 'Settle theme preview' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New decision' })).toBeVisible()
+}
+
+async function clearLocalData(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Decisions' }).click()
+  await page.getByRole('button', { name: 'Clear local data' }).click()
+  await page.getByRole('button', { name: 'Clear everything' }).click()
 }
 
 function violations(page: Page): Promise<string[]> {
@@ -37,10 +43,10 @@ for (const theme of THEMES) {
     await openWithViolationRecorder(page)
     await page.getByRole('radio', { name: theme }).click()
 
-    await page.getByRole('button', { name: 'Show toast' }).click()
+    await clearLocalData(page)
 
     const toast = page.locator('[data-sonner-toast]')
-    await expect(toast).toContainText('Copied to the clipboard')
+    await expect(toast).toContainText('Local data cleared')
     // Sonner's injected stylesheet positions the toaster and paints the toast with --popover.
     await expect(page.locator('[data-sonner-toaster]')).toHaveCSS('position', 'fixed')
     const popover = await page.evaluate(() =>
@@ -60,14 +66,22 @@ for (const theme of THEMES) {
   })
 }
 
-for (const overlay of ['dialog', 'sheet'] as const) {
-  test(`opening a ${overlay} locks page scroll without violations`, async ({ page }) => {
-    await openWithViolationRecorder(page)
+test('opening the decisions sheet locks page scroll without violations', async ({ page }) => {
+  await openWithViolationRecorder(page)
 
-    await page.getByRole('button', { name: `Open ${overlay}` }).click()
+  await page.getByRole('button', { name: 'Decisions' }).click()
 
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
-    expect(await violations(page)).toEqual([])
-  })
-}
+  await expect(page.getByRole('dialog', { name: 'Decisions' })).toBeVisible()
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden')
+  expect(await violations(page)).toEqual([])
+})
+
+test('opening a confirmation dialog renders without violations', async ({ page }) => {
+  await openWithViolationRecorder(page)
+
+  await page.getByRole('button', { name: 'Decisions' }).click()
+  await page.getByRole('button', { name: 'Clear local data' }).click()
+
+  await expect(page.getByRole('alertdialog', { name: 'Clear local data?' })).toBeVisible()
+  expect(await violations(page)).toEqual([])
+})

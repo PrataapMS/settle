@@ -28,14 +28,14 @@ The pure TypeScript engine that owns every number, so a confident tone can never
 - ✅ An append-only log with a tamper-evident hash chain
 - ✅ Copy a decision as Markdown or formatted HTML
 
-## P2 · Your data, on your device ⏳
+## P2 · Your data, on your device ✅
 
-- Decisions saved in your browser (IndexedDB), no account needed
-- Export and import a decision as one verified file
-- Rewind to any earlier version without losing history
-- Settings and checklists that persist
+- ✅ Decisions saved in your browser (IndexedDB), no account needed
+- ✅ Export and import a decision as one verified file
+- ✅ Rewind to any earlier version without losing history
+- ✅ Settings and checklists that persist
 
-## P3 · The full app, with a demo model ⏳
+## P3 · The full app, with a demo model 🚧
 
 Everything works end to end against a built-in mock model, so you can try Settle with no keys.
 
