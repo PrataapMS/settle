@@ -10,7 +10,7 @@
 | Component | Vitest + Testing Library | Turn cards, clarify card, panel sections render from a fixture state; accordion state; copy buttons call the clipboard | Every PR |
 | Worker and security | Vitest with `@cloudflare/vitest-pool-workers` (runs in `workerd` with real Durable Object and rate-limit bindings) | Every `/api` endpoint: Zod rejection, size caps, origin and content-type checks, session mint and verify (Turnstile test keys), 401/403/413/415/429/503 paths, quota reserve and settle, global budget cut-off, concurrency, security headers on assets and API, no secret or message text in responses or log calls, mock refuses to run in production | Every PR |
 | End to end | Playwright | Full flows with a mock reasoner and router (fixture-driven): golden path, clarify, meta, rewind, export and import, themes; axe accessibility checks in all four themes | Every PR (mock), nightly (live, optional) |
-| Router eval | Node script | `fixtures/router-cases.json` through the full routing path (`ruleRouter` for "/" messages first, then Jev or the fallback model) | Before changing router prompt or model |
+| Router eval | `pnpm eval:router` (Vitest, live model; `ROUTER_EVAL_MODEL` to compare) | `fixtures/router-cases.json` through the full routing path (`ruleRouter` for "/" messages first, then Jev or the fallback model) | Before changing router prompt or model |
 | Scenario evals | Node script | `evals/scenarios.md` against the live stack | Before release; after any prompt or model change |
 
 ## Golden tests: how
