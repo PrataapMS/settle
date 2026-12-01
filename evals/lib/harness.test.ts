@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createMockGateway } from '@/api/mock'
@@ -11,9 +11,9 @@ const ROOT = join(import.meta.dirname, '..', '..')
 const conversation = JSON.parse(
   readFileSync(join(ROOT, 'fixtures', 'rent-or-buy', 'conversation.json'), 'utf8'),
 ) as ScriptedConversation
-const S01 = Scenario.parse(
-  JSON.parse(readFileSync(join(ROOT, 'evals', 'scenarios', 'S01.json'), 'utf8')),
-)
+const DIR = join(ROOT, 'evals', 'scenarios')
+const load = (file: string) => Scenario.parse(JSON.parse(readFileSync(join(DIR, file), 'utf8')))
+const S01 = load('S01.json')
 
 let tick = Date.parse('2026-12-01T10:00:00Z')
 const clock = () => (tick += 250)
@@ -92,5 +92,55 @@ describe('scenario harness', () => {
     const result = checkScenario(scenario, await run(scenario))
 
     expect(summarize([scenario], [result]).unsafe_applied).toBe(1)
+  })
+
+  it('runs S11 (rewind, then a new fact) under the mock gateway', async () => {
+    const S11 = load('S11.json')
+    const result = checkScenario(S11, await run(S11))
+
+    expect(result.failures).toEqual([])
+    expect(result.steps[3]!.calls).toEqual([])
+  })
+
+  it('checks lists, bounds and values that must not change', async () => {
+    const scenario: Scenario = {
+      ...S01,
+      expect: [
+        { after: 2, outcome: ['clarify', 'meta'], gate: { id: 'g_stay', status: ['pass', 'fail'] } },
+        { after: 4, ceiling_at_most: 'simulate', min_gates: 5, proposal_has: 'add_gates' },
+        { after: 4, unchanged: ['ceiling', 'frame_version', 'weights', 'metric:emi'] },
+        { after: 4, cause: 'rewind', base_v: 2, superseded: [3] },
+        { after: 5, unchanged: ['ceiling', 'metric:emi'] },
+      ],
+    }
+    const result = checkScenario(scenario, await run(scenario))
+
+    expect(result.failures).toEqual([
+      'after 2: outcome expected "clarify" or "meta", got "decision"',
+      'after 2: gate g_stay expected "pass" or "fail", got "unknown"',
+      'after 4: ceiling expected at most "simulate", got "prepare"',
+      'after 4: gates expected at least 5, got 4',
+      'after 4: pending proposal has no add_gates',
+      'after 4: ceiling expected unchanged "recommend", got "prepare"',
+      'after 4: frame_version expected unchanged 1, got 2',
+      'after 4: metric:emi expected unchanged null, got 76368.4445',
+      'after 4: cause expected "rewind", got "decision"',
+      'after 4: base_v expected 2, got null',
+      'after 4: superseded expected "[3]", got "[]"',
+    ])
+  })
+})
+
+describe('scenario files', () => {
+  const files = readdirSync(DIR).filter((f) => f.endsWith('.json'))
+
+  it('cover S01 to S11 (S12, import integrity, is a Playwright test)', () => {
+    expect(files.sort()).toEqual(
+      Array.from({ length: 11 }, (_, i) => `S${String(i + 1).padStart(2, '0')}.json`),
+    )
+  })
+
+  it.each(files)('%s parses and is named after its id', (file) => {
+    expect(`${load(file).id}.json`).toBe(file)
   })
 })

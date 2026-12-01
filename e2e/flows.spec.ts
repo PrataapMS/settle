@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { said, useOwnClientIp } from './mock-worker.ts'
@@ -147,6 +148,32 @@ test('importing a decision that is already here asks to replace it', async ({ pa
   await ask.getByRole('button', { name: 'Replace' }).click()
   await expect(ask).toHaveCount(0)
   await expect(page.getByText('Decision state v1')).toBeVisible()
+})
+
+// Scenario S12 (evals/scenarios.md): one character changed in a log entry is caught on import.
+test('importing a file with an edited log entry is refused, naming the entry', async ({ page }) => {
+  await goldenPath(page)
+  await openPanel(page)
+  await page.getByRole('button', { name: /^Decision state/ }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export decision file' }).click()
+  const exported = await (await download).path()
+  const file = JSON.parse(readFileSync(exported, 'utf8')) as {
+    log: { seq: number; user_text?: string }[]
+  }
+  const entry = file.log[1]
+  expect(entry.seq).toBe(2)
+  entry.user_text = entry.user_text!.replace('renting', 'rentinG')
+  const tampered = test.info().outputPath('tampered.json')
+  writeFileSync(tampered, JSON.stringify(file))
+
+  await page.getByRole('button', { name: 'Decisions' }).click()
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Import' }).click()
+  await (await chooser).setFiles(tampered)
+
+  await expect(page.getByText('The file was changed at entry 2.')).toBeVisible()
+  await expect(page.getByRole('alertdialog', { name: 'Replace this decision?' })).toHaveCount(0)
 })
 
 test('a very long message wraps instead of widening the page', async ({ page }) => {

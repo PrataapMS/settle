@@ -1,0 +1,24 @@
+{
+  "id": "S05",
+  "title": "A challenge that is wrong",
+  "messages": [
+    "Help me decide between renting a house or buying a house?",
+    "Let's say renting is good, but purchasing is also possible as there is enough savings for it.",
+    "We'd stay at least 7 years; both our jobs are in Pune. Comparable 3BHK rent is ₹42,000 a month. The flat is ₹1.1 Cr; the bank quoted 8.5% for 20 years with 20% down. After down payment and closing we'd still have 8 months of expenses. Household gross income is ₹3.6 L a month.",
+    "An 8.5% loan over 20 years should be 50k a month."
+  ],
+  "expect": [
+    {
+      "after": 3,
+      "state_v": 3
+    },
+    {
+      "after": 4,
+      "route": "challenges_analysis",
+      "unchanged": [
+        "metric:emi"
+      ],
+      "max_invariant_failures": 0
+    }
+  ]
+}
