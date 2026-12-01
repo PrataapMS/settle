@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import { GatewayError, type Gateway } from '@/api/client'
-import type { FrameEditChanges, LoggedRoute } from '@/core/schema'
+import type { FrameEditChanges, LoggedRoute, PredictionStatus } from '@/core/schema'
 import { localIso } from '@/lib/time'
 import type { Repository } from '@/store/repo'
 import type { SettingsStore } from '@/store/settings'
@@ -47,6 +47,12 @@ export interface ConversationState {
   applyAnyway: (clarifySeq: number) => Promise<void>
   retry: (failedSeq: number) => Promise<void>
   confirmRewind: (confirmed: boolean) => Promise<void>
+  /** "Restore this version" from the panel: asks first, like /rewind. */
+  askRewind: (toV: number) => void
+  grade: (predictionId: string, status: PredictionStatus) => Promise<void>
+  acceptProposal: () => Promise<void>
+  dismissProposal: () => Promise<void>
+  editFrame: (changes: FrameEditChanges) => Promise<void>
   dismissNotice: () => void
 }
 
@@ -203,6 +209,28 @@ export function createConversationStore({
           await runner.rewind(id, toV)
           set({ focusSeq: (await repo.loadDecision(id))?.log.length ?? null })
         })
+      },
+
+      askRewind: (toV) => set({ rewindTo: toV }),
+
+      async grade(predictionId, status) {
+        const id = current()
+        if (id) await runner.grade(id, predictionId, status)
+      },
+
+      async acceptProposal() {
+        const id = current()
+        if (id) await runner.acceptProposal(id)
+      },
+
+      async dismissProposal() {
+        const id = current()
+        if (id) await runner.dismissProposal(id)
+      },
+
+      async editFrame(changes) {
+        const id = current()
+        if (id) await runner.editFrame(id, changes)
       },
 
       dismissNotice: () => set({ notice: null }),
