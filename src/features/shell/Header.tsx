@@ -7,6 +7,7 @@ import { threadToMarkdown } from '@/core/format'
 import { useCurrentDecision } from '@/features/decisions/use-current-decision'
 import { DecisionsSheet } from '@/features/decisions/DecisionsSheet'
 import { settingsStore, useSettings } from '@/store'
+import { SettingsDialog } from '@/features/settings/SettingsDialog'
 import { ThemeSwitcher } from './ThemeSwitcher'
 
 const TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -65,6 +66,7 @@ export function Header() {
           <CopyIcon />
           <span className="hidden xl:inline">Copy thread as Markdown</span>
         </Button>
+        <SettingsDialog />
       </div>
     </header>
   )

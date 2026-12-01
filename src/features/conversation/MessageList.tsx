@@ -3,6 +3,7 @@ import { useConversation } from '@/app/conversation'
 import { useView, type SectionId } from '@/app/view-store'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCountdown } from '@/lib/use-countdown'
 import { RUNG_LABEL } from '@/core/format'
 import { replay } from '@/core/replay'
 import type { DecisionEntry, LogEntry, State } from '@/core/schema'
@@ -388,12 +389,18 @@ function SystemLine({ entry, state, v }: { entry: LogEntry; state: State; v: num
 function NoticeItem() {
   const notice = useConversation((s) => s.notice)!
   const send = useConversation((s) => s.send)
+  const error = notice.kind === 'error' ? notice.error : null
+  const wait = useCountdown(
+    error?.retryAfterS != null && notice.kind === 'error'
+      ? notice.at + error.retryAfterS * 1000
+      : null,
+  )
   const reply =
     notice.kind === 'too_vague'
       ? 'Tell me what you\'re deciding between, for example "rent or buy a flat in Pune", and what matters to you.'
       : notice.kind === 'not_started'
         ? (notice.prose ?? 'The first analysis did not pass checks, so nothing was saved.')
-        : notice.message
+        : notice.error.message
 
   return (
     <article className="flex flex-col gap-3" aria-live="polite">
@@ -407,18 +414,19 @@ function NoticeItem() {
               {notice.kind === 'not_started'
                 ? 'The analysis did not pass checks, so no decision was saved.'
                 : 'Nothing was saved.'}
-              {notice.kind === 'error' && notice.requestId
-                ? ` Reference: ${notice.requestId}.`
-                : ''}
+              {error?.requestId ? ` Reference: ${error.requestId}.` : ''}
             </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-h-11 self-start"
-              onClick={() => void send(notice.text)}
-            >
-              Retry
-            </Button>
+            {!error?.blocksSending && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11 self-start"
+                disabled={wait > 0}
+                onClick={() => void send(notice.text)}
+              >
+                {wait > 0 ? `Retry in ${wait} s` : 'Retry'}
+              </Button>
+            )}
           </TurnCard>
         )}
       </SettleSide>

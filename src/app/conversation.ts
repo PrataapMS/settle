@@ -1,11 +1,12 @@
 import { createContext, useContext } from 'react'
 import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
-import { GatewayError, type Gateway } from '@/api/client'
+import type { Gateway } from '@/api/client'
 import type { FrameEditChanges, LoggedRoute, PredictionStatus } from '@/core/schema'
 import { localIso } from '@/lib/time'
 import type { Repository } from '@/store/repo'
 import type { SettingsStore } from '@/store/settings'
+import { errorInfo, type ErrorInfo } from './errors'
 import { createTurnRunner, type PendingFrame, type TurnOutcome, type TurnStage } from './turn'
 
 // What the conversation shows beyond the log: the turn in flight, the dialogs it opens and the
@@ -17,13 +18,15 @@ export interface ConversationDeps {
   settings: SettingsStore
   now?: () => string
   newDecisionId?: () => string
+  /** Epoch ms, for retry countdowns. */
+  clock?: () => number
 }
 
 /** A reply shown once, for a message that wrote nothing (no decision yet, or an error). */
 export type Notice =
   | { kind: 'too_vague'; text: string }
   | { kind: 'not_started'; text: string; prose: string | null }
-  | { kind: 'error'; text: string; message: string; requestId: string | null }
+  | { kind: 'error'; text: string; error: ErrorInfo; at: number }
 
 export interface ConversationState {
   draft: string
@@ -38,6 +41,10 @@ export interface ConversationState {
   failedProse: Record<number, string>
   /** The entry to move focus to after a turn (docs/08, Accessibility). */
   focusSeq: number | null
+  /** Sending is refused (daily quota or global budget) until `until` (epoch ms). */
+  blocked: { error: ErrorInfo; until: number } | null
+  /** The connection to /api, for settings and usage. */
+  gateway: Gateway
 
   setDraft: (draft: string) => void
   send: (text?: string) => Promise<void>
@@ -62,6 +69,7 @@ export function createConversationStore({
   settings,
   now = () => localIso(),
   newDecisionId = () => `dec_${crypto.randomUUID()}`,
+  clock = () => Date.now(),
 }: ConversationDeps) {
   const current = () => settings.getState().current_decision
 
@@ -92,10 +100,12 @@ export function createConversationStore({
         const outcome = await step()
         if (outcome) await apply(text, outcome)
       } catch (error) {
-        const message =
-          error instanceof GatewayError ? error.message : 'Something went wrong. Try again.'
-        const requestId = error instanceof GatewayError ? error.requestId : null
-        set({ notice: { kind: 'error', text, message, requestId } })
+        const info = errorInfo(error)
+        const at = clock()
+        set({ notice: { kind: 'error', text, error: info, at } })
+        if (info.blocksSending) {
+          set({ blocked: { error: info, until: at + (info.retryAfterS ?? 3600) * 1000 } })
+        }
       } finally {
         set({ pending: null })
       }
@@ -153,11 +163,15 @@ export function createConversationStore({
       answers: {},
       failedProse: {},
       focusSeq: null,
+      blocked: null,
+      gateway,
 
       setDraft: (draft) => set({ draft }),
 
       async send(textArg) {
         const text = (textArg ?? get().draft).trim()
+        const blocked = get().blocked
+        if (blocked && blocked.until > clock()) return
         if (!text || get().pending) return
         set({ draft: '' })
         await run(text, () => runner.send(text, current()))
