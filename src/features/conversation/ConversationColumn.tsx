@@ -1,7 +1,7 @@
 import { SettleMark } from '@/components/Logo'
 import { useConversation } from '@/app/conversation'
 import { useCurrentDecision } from '@/features/decisions/use-current-decision'
-import { FrameReviewDialog } from '@/features/decisions/FrameReviewDialog'
+import { FrameDialogs } from '@/features/decisions/FrameDialog'
 import { Composer } from './Composer'
 import { MessageList } from './MessageList'
 import { RewindDialog } from './RewindDialog'
@@ -17,7 +17,7 @@ export function ConversationColumn() {
         {decision !== undefined && <MessageList decision={decision} />}
       </div>
       {decision !== undefined && <Composer decision={decision} />}
-      <FrameReviewDialog />
+      <FrameDialogs />
       <RewindDialog />
     </section>
   )

@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMockGateway } from '@/api/mock'
 import { ConversationContext, createConversationStore } from '@/app/conversation'
 import { useView } from '@/app/view-store'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { repository, settingsStore } from '@/store'
 import { conversation, storeFixture, type Fixture } from '@/test/fixtures'
+import { FrameDialogs } from '@/features/decisions/FrameDialog'
 import { DecisionPanel } from './DecisionPanel'
 
 const main = conversation('rent-or-buy')
@@ -29,9 +31,12 @@ async function renderPanel(fixture: Fixture = 'rent-or-buy', count?: number) {
     settings: settingsStore,
   })
   render(
-    <ConversationContext value={store}>
-      <DecisionPanel />
-    </ConversationContext>,
+    <TooltipProvider>
+      <ConversationContext value={store}>
+        <DecisionPanel />
+        <FrameDialogs />
+      </ConversationContext>
+    </TooltipProvider>,
   )
   await screen.findByText(/^Decision state v/)
   return { id, user: userEvent.setup() }
@@ -164,5 +169,69 @@ describe('decision panel', () => {
     act(() => useView.getState().openSection('state'))
 
     expect(await screen.findByRole('region', { name: 'Inputs' })).toBeInTheDocument()
+  })
+
+  describe('frame proposals and edits', () => {
+    // The edits fixture holds a weight-change proposal after its sixth entry.
+    const withProposal = () => renderPanel('rent-or-buy-edits', 6)
+
+    it('accepting a proposal logs frame_accept and creates a version', async () => {
+      const { id, user } = await withProposal()
+      const before = (await repository.loadDecision(id))!.state.v
+
+      await user.click(screen.getByRole('button', { name: 'Review proposal' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Review the proposed frame change' })
+      await user.click(within(dialog).getByRole('button', { name: 'Accept' }))
+
+      await waitFor(async () =>
+        expect((await repository.loadDecision(id))!.log.at(-1)?.kind).toBe('frame_accept'),
+      )
+      expect((await repository.loadDecision(id))!.state.v).toBe(before + 1)
+    })
+
+    it('dismissing a proposal logs frame_dismiss without a new version', async () => {
+      const { id, user } = await withProposal()
+      const before = (await repository.loadDecision(id))!.state.v
+
+      await user.click(screen.getByRole('button', { name: 'Review proposal' }))
+      await user.click(await screen.findByRole('button', { name: 'Dismiss' }))
+
+      await waitFor(async () =>
+        expect((await repository.loadDecision(id))!.log.at(-1)?.kind).toBe('frame_dismiss'),
+      )
+      const after = (await repository.loadDecision(id))!.state
+      expect(after.v).toBe(before)
+      expect(after.pending_frame_proposal).toBeNull()
+    })
+
+    it('disables Edit frame while a proposal is pending', async () => {
+      const { user } = await withProposal()
+
+      await user.click(screen.getByRole('button', { name: 'More actions' }))
+
+      expect(
+        await screen.findByRole('menuitem', { name: /Edit frame \(accept or dismiss/ }),
+      ).toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('saving an edited frame logs frame_edit and creates a version', async () => {
+      const { id, user } = await renderPanel('rent-or-buy', 2)
+
+      await user.click(screen.getByRole('button', { name: 'More actions' }))
+      await user.click(await screen.findByRole('menuitem', { name: 'Edit frame' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Edit the frame' })
+      const name = within(dialog).getByRole('textbox', { name: 'Option 2 name' })
+      await user.clear(name)
+      await user.type(name, 'Buy a flat')
+      await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+
+      await waitFor(async () =>
+        expect((await repository.loadDecision(id))!.log.at(-1)?.kind).toBe('frame_edit'),
+      )
+      expect((await repository.loadDecision(id))!.state).toMatchObject({
+        v: 3,
+        cause: 'frame_edit',
+      })
+    })
   })
 })

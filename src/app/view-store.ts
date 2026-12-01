@@ -26,15 +26,20 @@ interface ViewState {
   selectedV: number | null
   /** A section a card asked the panel to open and scroll to; `nonce` repeats a request. */
   sectionRequest: { id: SectionId; nonce: number } | null
+  /** The frame dialog opened from the panel; the first-turn review lives in the conversation. */
+  frameDialog: 'edit' | 'proposal' | null
   showView: (view: MobileView) => void
   selectVersion: (v: number | null) => void
   openSection: (id: SectionId) => void
+  openFrameDialog: (kind: 'edit' | 'proposal') => void
+  closeFrameDialog: () => void
 }
 
 export const useView = create<ViewState>()((set, get) => ({
   mobileView: 'conversation',
   selectedV: null,
   sectionRequest: null,
+  frameDialog: null,
   showView: (mobileView) => set({ mobileView }),
   selectVersion: (selectedV) => set({ selectedV }),
   openSection: (id) =>
@@ -42,4 +47,6 @@ export const useView = create<ViewState>()((set, get) => ({
       sectionRequest: { id, nonce: (get().sectionRequest?.nonce ?? 0) + 1 },
       mobileView: 'decision',
     }),
+  openFrameDialog: (frameDialog) => set({ frameDialog }),
+  closeFrameDialog: () => set({ frameDialog: null }),
 }))
