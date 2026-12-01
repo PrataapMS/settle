@@ -36,7 +36,11 @@ export interface TurnDeps {
   newDecisionId: () => string
   /** The chosen reasoning model, if any (settings). */
   model?: () => string | null
+  /** Progress for the pending card: the turn check, the model call, then the engine's checks. */
+  onStage?: (stage: TurnStage) => void
 }
+
+export type TurnStage = 'checking' | 'reasoning' | 'validating'
 
 /** A validated frame turn waiting for the frame review dialog. */
 export interface PendingFrame {
@@ -119,7 +123,14 @@ function firstTurnProblem(pending: PendingFrame): string | null {
   }
 }
 
-export function createTurnRunner({ gateway, repo, now, newDecisionId, model }: TurnDeps) {
+export function createTurnRunner({
+  gateway,
+  repo,
+  now,
+  newDecisionId,
+  model,
+  onStage = () => {},
+}: TurnDeps) {
   const callOpts = (signal?: AbortSignal): CallOpts => {
     const chosen = model?.() ?? null
     return { ...(chosen ? { model: chosen } : {}), ...(signal ? { signal } : {}) }
@@ -141,6 +152,7 @@ export function createTurnRunner({ gateway, repo, now, newDecisionId, model }: T
     signal?: AbortSignal,
   ): Promise<TurnOutcome> {
     const { state, log } = await load(decisionId)
+    onStage('reasoning')
     const result = await gateway.decisionTurn(
       text,
       state.frame,
@@ -163,6 +175,7 @@ export function createTurnRunner({ gateway, repo, now, newDecisionId, model }: T
     })
     if (!result.ok) return failed(result.reason, result.prose)
 
+    onStage('validating')
     const at = now()
     try {
       const next = await append(decisionId, {
@@ -199,10 +212,13 @@ export function createTurnRunner({ gateway, repo, now, newDecisionId, model }: T
     ): Promise<TurnOutcome> {
       const text = rawText.trim()
       if (decisionId === null) {
+        onStage('checking')
         const routed = await gateway.route(text, { no_decision: true }, signal)
         if (routed.route !== 'new_decision') return { kind: 'too_vague' }
+        onStage('reasoning')
         const result = await gateway.frameTurn(text, callOpts(signal))
         if (!result.ok) return { kind: 'not_started', reason: result.reason, prose: result.prose }
+        onStage('validating')
         const pending = { text, route: logged(routed), output: result.output, meta: result.meta }
         const problem = firstTurnProblem(pending)
         if (problem)
@@ -225,6 +241,7 @@ export function createTurnRunner({ gateway, repo, now, newDecisionId, model }: T
       }
 
       const { state, log } = await load(decisionId)
+      onStage('checking')
       const routed = await gateway.route(text, routeContext(state, log), signal)
       const route = logged(routed)
       if (routed.route === 'meta') {
@@ -289,6 +306,13 @@ export function createTurnRunner({ gateway, repo, now, newDecisionId, model }: T
       const entry = (await load(decisionId)).log[clarifySeq - 1]
       if (entry?.kind !== 'clarify') throw new Error(`Entry ${clarifySeq} is not a clarify card`)
       return decisionTurn(decisionId, entry.user_text, OVERRIDE, clarifySeq)
+    },
+
+    /** Retry on a failed card: the same message and route, as a new decision turn. */
+    async retry(decisionId: string, failedSeq: number): Promise<TurnOutcome> {
+      const entry = (await load(decisionId)).log[failedSeq - 1]
+      if (entry?.kind !== 'failed') throw new Error(`Entry ${failedSeq} is not a failed turn`)
+      return decisionTurn(decisionId, entry.user_text, entry.route)
     },
 
     rewind: (decisionId: string, toV: number) => repo.rewind(decisionId, toV, now()),

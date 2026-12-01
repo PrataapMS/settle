@@ -196,6 +196,47 @@ describe('turn orchestrator', () => {
     expect(outcome).toMatchObject({ reason: 'mock_exhausted', state: { v: 1 } })
   })
 
+  it('retries a failed turn with its message and route', async () => {
+    let broken = true
+    const gateway = createMockGateway(main)
+    const flaky: Gateway = {
+      ...gateway,
+      decisionTurn: async (...args) =>
+        broken
+          ? {
+              ok: false,
+              reason: 'schema',
+              prose: null,
+              meta: (await gateway.route('x', { no_decision: true })).meta,
+            }
+          : gateway.decisionTurn(...args),
+    }
+    const turns = runner({ gateway: flaky })
+    const id = await start(turns)
+    expectKind(await turns.send(userText(1), id), 'failed')
+    broken = false
+
+    const retried = await turns.retry(id, 2)
+
+    expect(expectKind(retried, 'decision').state.v).toBe(2)
+    expect((await repo.loadDecision(id))!.log.at(-1)).toMatchObject({
+      kind: 'decision',
+      user_text: userText(1),
+      route: { route: 'adds_evidence', confidence: 0.84, source: 'jev' },
+    })
+  })
+
+  it('reports each stage of a decision turn', async () => {
+    const stages: string[] = []
+    const turns = runner({ onStage: (stage) => stages.push(stage) })
+    const id = await start(turns)
+    stages.length = 0
+
+    await turns.send(userText(1), id)
+
+    expect(stages).toEqual(['checking', 'reasoning', 'validating'])
+  })
+
   it('asks before a /rewind and writes nothing until confirmed', async () => {
     const turns = runner()
     const id = await start(turns)

@@ -1,0 +1,222 @@
+import { createContext, useContext } from 'react'
+import { useStore } from 'zustand'
+import { createStore } from 'zustand/vanilla'
+import { GatewayError, type Gateway } from '@/api/client'
+import type { FrameEditChanges, LoggedRoute } from '@/core/schema'
+import { localIso } from '@/lib/time'
+import type { Repository } from '@/store/repo'
+import type { SettingsStore } from '@/store/settings'
+import { createTurnRunner, type PendingFrame, type TurnOutcome, type TurnStage } from './turn'
+
+// What the conversation shows beyond the log: the turn in flight, the dialogs it opens and the
+// replies that are never logged (docs/02: nothing is written until the outcome is known).
+
+export interface ConversationDeps {
+  gateway: Gateway
+  repo: Repository
+  settings: SettingsStore
+  now?: () => string
+  newDecisionId?: () => string
+}
+
+/** A reply shown once, for a message that wrote nothing (no decision yet, or an error). */
+export type Notice =
+  | { kind: 'too_vague'; text: string }
+  | { kind: 'not_started'; text: string; prose: string | null }
+  | { kind: 'error'; text: string; message: string; requestId: string | null }
+
+export interface ConversationState {
+  draft: string
+  /** The message in flight and how far it got; null when idle. */
+  pending: { text: string; stage: TurnStage } | null
+  notice: Notice | null
+  frameReview: PendingFrame | null
+  lowConfidence: { text: string; route: LoggedRoute } | null
+  rewindTo: number | null
+  /** Free-form meta answers and failed-turn prose by entry seq; not logged, so lost on reload. */
+  answers: Record<number, string>
+  failedProse: Record<number, string>
+  /** The entry to move focus to after a turn (docs/08, Accessibility). */
+  focusSeq: number | null
+
+  setDraft: (draft: string) => void
+  send: (text?: string) => Promise<void>
+  confirmFrame: (changes?: FrameEditChanges) => Promise<void>
+  cancelFrame: () => void
+  resolveLowConfidence: (apply: boolean) => Promise<void>
+  applyAnyway: (clarifySeq: number) => Promise<void>
+  retry: (failedSeq: number) => Promise<void>
+  confirmRewind: (confirmed: boolean) => Promise<void>
+  dismissNotice: () => void
+}
+
+export function createConversationStore({
+  gateway,
+  repo,
+  settings,
+  now = () => localIso(),
+  newDecisionId = () => `dec_${crypto.randomUUID()}`,
+}: ConversationDeps) {
+  const current = () => settings.getState().current_decision
+
+  return createStore<ConversationState>()((set, get) => {
+    // Opening another decision drops the cards that belonged to the previous one.
+    settings.subscribe((next, prev) => {
+      if (next.current_decision !== prev.current_decision) {
+        set({ notice: null, lowConfidence: null, rewindTo: null, answers: {}, failedProse: {} })
+      }
+    })
+
+    const runner = createTurnRunner({
+      gateway,
+      repo,
+      now,
+      newDecisionId,
+      model: () => settings.getState().model,
+      onStage: (stage) => {
+        const pending = get().pending
+        if (pending) set({ pending: { ...pending, stage } })
+      },
+    })
+
+    /** Runs one step with the pending card up, then records what the UI must show next. */
+    async function run(text: string, step: () => Promise<TurnOutcome | void>): Promise<void> {
+      set({ pending: { text, stage: 'checking' }, notice: null })
+      try {
+        const outcome = await step()
+        if (outcome) await apply(text, outcome)
+      } catch (error) {
+        const message =
+          error instanceof GatewayError ? error.message : 'Something went wrong. Try again.'
+        const requestId = error instanceof GatewayError ? error.requestId : null
+        set({ notice: { kind: 'error', text, message, requestId } })
+      } finally {
+        set({ pending: null })
+      }
+    }
+
+    async function apply(text: string, outcome: TurnOutcome): Promise<void> {
+      const id = current()
+      const lastSeq = async () => (id ? ((await repo.loadDecision(id))?.log.length ?? null) : null)
+      switch (outcome.kind) {
+        case 'too_vague':
+          set({ notice: { kind: 'too_vague', text } })
+          return
+        case 'not_started':
+          set({ notice: { kind: 'not_started', text, prose: outcome.prose } })
+          return
+        case 'frame_review':
+          set({ frameReview: outcome.pending })
+          return
+        case 'confirm_low_confidence':
+          set({ lowConfidence: { text: outcome.text, route: outcome.route } })
+          return
+        case 'confirm_rewind':
+          set({ rewindTo: outcome.toV })
+          return
+        case 'meta': {
+          const seq = await lastSeq()
+          if (seq !== null && outcome.answer !== null) {
+            set({ answers: { ...get().answers, [seq]: outcome.answer } })
+          }
+          set({ focusSeq: seq })
+          return
+        }
+        case 'failed': {
+          const seq = await lastSeq()
+          if (seq !== null && outcome.prose !== null) {
+            set({ failedProse: { ...get().failedProse, [seq]: outcome.prose } })
+          }
+          set({ focusSeq: seq })
+          return
+        }
+        case 'clarify':
+        case 'decision':
+          set({ focusSeq: await lastSeq() })
+          return
+      }
+    }
+
+    return {
+      draft: '',
+      pending: null,
+      notice: null,
+      frameReview: null,
+      lowConfidence: null,
+      rewindTo: null,
+      answers: {},
+      failedProse: {},
+      focusSeq: null,
+
+      setDraft: (draft) => set({ draft }),
+
+      async send(textArg) {
+        const text = (textArg ?? get().draft).trim()
+        if (!text || get().pending) return
+        set({ draft: '' })
+        await run(text, () => runner.send(text, current()))
+      },
+
+      async confirmFrame(changes) {
+        const pending = get().frameReview
+        if (!pending) return
+        set({ frameReview: null })
+        await run(pending.text, async () => {
+          const id = await runner.confirmFrame(pending, changes)
+          settings.getState().update({ current_decision: id })
+          set({ focusSeq: 1 })
+        })
+      },
+
+      cancelFrame: () => set({ frameReview: null }),
+
+      async resolveLowConfidence(applyIt) {
+        const asked = get().lowConfidence
+        const id = current()
+        if (!asked || !id) return
+        set({ lowConfidence: null })
+        await run(asked.text, () =>
+          runner.resolveLowConfidence(id, asked.text, asked.route, applyIt),
+        )
+      },
+
+      async applyAnyway(clarifySeq) {
+        const id = current()
+        const entry = id ? (await repo.loadDecision(id))?.log[clarifySeq - 1] : undefined
+        if (!id || entry?.kind !== 'clarify') return
+        await run(entry.user_text, () => runner.applyAnyway(id, clarifySeq))
+      },
+
+      async retry(failedSeq) {
+        const id = current()
+        const entry = id ? (await repo.loadDecision(id))?.log[failedSeq - 1] : undefined
+        if (!id || entry?.kind !== 'failed') return
+        await run(entry.user_text, () => runner.retry(id, failedSeq))
+      },
+
+      async confirmRewind(confirmed) {
+        const toV = get().rewindTo
+        const id = current()
+        set({ rewindTo: null })
+        if (!confirmed || toV === null || !id) return
+        await run(`/rewind v${toV}`, async () => {
+          await runner.rewind(id, toV)
+          set({ focusSeq: (await repo.loadDecision(id))?.log.length ?? null })
+        })
+      },
+
+      dismissNotice: () => set({ notice: null }),
+    }
+  })
+}
+
+export type ConversationStore = ReturnType<typeof createConversationStore>
+
+export const ConversationContext = createContext<ConversationStore | null>(null)
+
+/** Reads the conversation store from <ConversationContext>. */
+export function useConversation<T>(selector: (state: ConversationState) => T): T {
+  const store = useContext(ConversationContext)
+  if (!store) throw new Error('useConversation must be used inside <ConversationContext>')
+  return useStore(store, selector)
+}
