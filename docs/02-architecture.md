@@ -200,7 +200,7 @@ The Worker answers every error with `{error: {code, message, retry_after_s?}}` a
 | Daily allowance used (session or IP) | 429 `quota_exhausted` | "You've used today's turns; resets at 00:00 UTC". Reading and export still work |
 | Global budget reached | 503 `budget_exhausted` | Banner: "Settle is resting until tomorrow". Composer disabled |
 | Upstream 429 / 5xx after Worker retries | 502 `upstream_unavailable` | Retry button on the pending turn |
-| Upstream timeout (45 s) | 504 `upstream_timeout` | Retry button |
+| Upstream timeout (90 s for frame and decision turns, 45 s for the router and meta) | 504 `upstream_timeout` | Retry button |
 | Schema or invariant failure after repair | 200 with `ok: false` | Reply prose in a muted card marked "Not applied: the analysis did not pass checks", with Retry; log `{kind:"failed", reason}` |
 | OpenRouter 401/402 (Settle's key) | 503 `service_unavailable` | Generic banner; the Worker logs an `alert=upstream_auth` line (`12-deployment-and-operations.md`) |
 | Jev unavailable | none | The Worker falls back to the model router silently; `source: "model"` |

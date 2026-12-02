@@ -1,8 +1,9 @@
 import { DurableObject } from 'cloudflare:workers'
 
 // A Worker that dies between reserve and settle would otherwise hold its reservation (and the
-// session's one in-flight slot) for the rest of the day. Longer than the upstream timeout plus a repair.
-const STALE_RESERVATION_MS = 2 * 60 * 1000
+// session's one in-flight slot) for the rest of the day. Longer than a turn's two calls at their
+// upstream deadline.
+export const STALE_RESERVATION_MS = 4 * 60 * 1000
 const SESSION_AND_IP_RETENTION_MS = 48 * 60 * 60 * 1000
 const GLOBAL_RETENTION_MS = 40 * 24 * 60 * 60 * 1000
 

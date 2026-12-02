@@ -86,6 +86,15 @@ describe('POST /api/route', () => {
     expect(sent[0]?.messages[1]).toEqual({ role: 'user', content: 'Comparable rent is 42,000.' })
   })
 
+  it('keeps the 45 s deadline', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+
+    await route('Comparable rent is 42,000.', CTX, { content: output('adds_evidence') })
+
+    // The first deadline is the session's Turnstile check.
+    expect(timeout.mock.calls.slice(1)).toEqual([[45_000]])
+  })
+
   it.each([
     ['adds_evidence', 'new_decision'],
     ['new_decision', 'new_decision'],
