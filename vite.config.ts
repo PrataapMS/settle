@@ -3,6 +3,7 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // Cloudflare's always-pass Turnstile test site key; real keys are per environment (docs/12).
 const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA'
@@ -24,6 +25,50 @@ export default defineConfig(({ command }) => ({
               },
             }
           : undefined,
+    }),
+    // docs/10, PWA: precache the app shell only; /api is never cached or served from the shell.
+    VitePWA({
+      // src/app/pwa.ts registers the worker through the Trusted Types policy and owns the prompt.
+      injectRegister: false,
+      registerType: 'prompt',
+      filename: 'sw.js',
+      // The glob below already precaches every icon.
+      includeManifestIcons: false,
+      manifest: {
+        name: 'Settle',
+        short_name: 'Settle',
+        description: 'A local-first decision helper.',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#0b0f12',
+        theme_color: '#0b0f12',
+        icons: [
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Cloudflare answers /index.html with a redirect to /, which would fail the install, so
+        // the shell is precached and served as /.
+        manifestTransforms: [
+          (entries) =>
+            Promise.resolve({
+              manifest: entries.map((entry) =>
+                entry.url === 'index.html' ? { ...entry, url: '/' } : entry,
+              ),
+              warnings: [],
+            }),
+        ],
+        navigateFallback: '/',
+        navigateFallbackDenylist: [/^\/api(\/|$)/],
+        runtimeCaching: [],
+        cleanupOutdatedCaches: true,
+        // One self-contained sw.js: importScripts is a Trusted Types sink under the CSP.
+        inlineWorkboxRuntime: true,
+      },
     }),
   ],
   build: {
