@@ -7,9 +7,9 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
 | Environment | Worker | URL | Deployed | OpenRouter key | Budgets |
 |---|---|---|---|---|---|
 | Local, mock | (in Vite) | `localhost:5173` | `pnpm dev:mock` | none | n/a |
-| Local, live | (in Vite) | `localhost:5173` | `pnpm dev` | development key, $5 limit | $1 a day |
-| Staging | `settle-staging` | `settle-staging.<account>.workers.dev` | manually, by the maintainer (`pnpm build:staging && pnpm wrangler deploy`) | development key | $1 a day, $5 a month |
-| Production | `settle` | `settle.<account>.workers.dev` | major release tags `vX.0.0`, after approval | production key, monthly limit ≥ global monthly budget | $5 a day, $25 a month |
+| Local, live | (in Vite) | `localhost:5173` | `pnpm dev` | development key | $1 a day |
+| Staging | `settle-staging` | `settle-staging.<account>.workers.dev` | manually, by the maintainer (`pnpm build:staging && pnpm wrangler deploy`) | development key | $0.50 a day, $3 a month |
+| Production | `settle` | `settle.<account>.workers.dev` | major release tags `vX.0.0`, after approval | production key, $12 monthly limit | $1 a day, $12 a month |
 
 - Each environment has its own Turnstile widget (hostname bound) and its own secrets.
 - `preview_urls: false` on both Workers: preview URLs would expose unreviewed code with real keys.
@@ -32,7 +32,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
     "ENVIRONMENT": "production",
     "TURNSTILE_SITE_KEY": "<public site key>",
     "MODEL_ALLOWLIST": "google/gemini-3.8-flash",
-    "LIMITS": "{\"session_daily_usd\":0.75,\"ip_daily_usd\":2,\"global_daily_usd\":5,\"global_monthly_usd\":25}"
+    "LIMITS": "{\"session_daily_calls\":5,\"session_daily_usd\":0.75,\"ip_daily_usd\":2,\"global_daily_usd\":1,\"global_monthly_usd\":12}"
   },
   "durable_objects": { "bindings": [ { "name": "QUOTA", "class_name": "QuotaDO" }, { "name": "BUDGET", "class_name": "BudgetDO" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": ["QuotaDO", "BudgetDO"] } ],
@@ -94,7 +94,13 @@ Locally, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is 
 | Rate Limiting bindings | Included | |
 | Turnstile | Free | One challenge per session per day |
 
-Model spend is the only real cost, and it is capped by the budgets above and the OpenRouter credit limit.
+Model spend is the only real cost. All environments together must stay under $20 a month:
+
+- Production key: $12 monthly credit limit; the Worker stops at $12 a month.
+- Development key (local, evals and staging): $8 monthly credit limit; the staging Worker stops at $3 a month.
+- The OpenRouter account holds at most $20 of credit, with auto top-up off, so spend stops at $20 even if a key limit or a Worker meter fails.
+
+Worker meters can undercount (a reservation that expires before it settles is never billed to the meter), so the provider limits are the hard stop.
 
 ## Monitoring and alerts (v1)
 

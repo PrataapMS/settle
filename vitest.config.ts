@@ -15,6 +15,14 @@ const WORKER_TEST_BINDINGS = {
   SESSION_SECRET: 'test-session-secret-aaaaaaaaaaaaaaaaaaaaaaaaaa',
   SESSION_SECRET_PREVIOUS: '',
   IP_HASH_SECRET: 'test-ip-hash-secret-bbbbbbbbbbbbbbbbbbbbbbbbbb',
+  // Fixed test limits, so tuning the deployed limits in wrangler.jsonc doesn't move the tests.
+  LIMITS: {
+    session_daily_calls: 40,
+    session_daily_usd: 0.75,
+    ip_daily_usd: 2,
+    global_daily_usd: 5,
+    global_monthly_usd: 25,
+  },
 }
 
 export default defineConfig({
