@@ -8,3 +8,6 @@ allowBuilds:
   esbuild: true
   # Downloads the Workers runtime binary for local dev and tests.
   workerd: true
+overrides:
+  # workbox-build pins glob 11, which has a moderate advisory (GHSA-3g3m-2fjr-6pw4).
+  'workbox-build>glob': '13.0.7'
