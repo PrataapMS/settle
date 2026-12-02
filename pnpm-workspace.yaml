@@ -9,5 +9,5 @@ allowBuilds:
   # Downloads the Workers runtime binary for local dev and tests.
   workerd: true
 overrides:
-  # workbox-build pins glob 11, which has a moderate advisory (GHSA-3g3m-2fjr-6pw4).
-  'workbox-build>glob': '13.0.7'
+  # workbox-build pins glob 11; 14.0.6 clears its moderate advisories (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c).
+  'workbox-build>glob': '14.0.6'
