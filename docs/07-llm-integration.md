@@ -58,7 +58,7 @@ v1 is non-streaming: one call returns the whole record, and the UI shows a progr
 | Condition | Action |
 |---|---|
 | Network error, 408, 429, 5xx | Retry up to 2 times (1 s, then 3 s, with jitter); then 502 `upstream_unavailable`. OpenRouter already falls back across providers on 5xx and rate limits. |
-| No response after 45 s (all attempts together) | The Worker aborts the call and answers 504 `upstream_timeout`; the browser offers Retry |
+| No response after 90 s for a frame or decision turn call, 45 s for the router and meta (all attempts of one call together; a repair call gets its own deadline) | The Worker aborts the call and answers 504 `upstream_timeout`; the browser offers Retry |
 | 401 (bad key) or 402 (out of credits) | No retry; answer 503 `service_unavailable` and log `alert=upstream_auth`. The browser never sees the upstream message |
 | 400, 403, 404 (request refused: schema, parameters, moderation, no provider) | No retry; answer 502 `upstream_unavailable` and log `alert=upstream_rejected` |
 | A 200 whose body is not a chat completion | 502 `upstream_unavailable`, `alert=upstream_malformed` |

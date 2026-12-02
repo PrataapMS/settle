@@ -7,7 +7,9 @@ import type {
   LoggedRoute,
   State,
 } from '@/core/schema'
-import { OPENROUTER_URL } from '../../worker/llm/openrouter'
+import { OPENROUTER_URL, RETRY_DELAYS_MS } from '../../worker/llm/openrouter'
+import { TURN_TIMEOUT_MS } from '../../worker/llm/reasoner'
+import { STALE_RESERVATION_MS } from '../../worker/security/quota'
 import { invoke, startSession, type ErrorEnvelope } from './helpers'
 
 const files = import.meta.glob<unknown>('/fixtures/rent-or-buy/expected/*.json', {
@@ -257,6 +259,20 @@ describe('POST /api/decision-turn', () => {
 
     expect(response.status).toBe(413)
     expect(sent).toHaveLength(0)
+  })
+
+  it('gives each call a 90 s deadline that the spend reservation outlives', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+
+    await post('/api/decision-turn', decisionBody(), [
+      JSON.stringify(withBadScore(v3Output)),
+      JSON.stringify(v3Output),
+    ])
+
+    // The first deadline is the session's Turnstile check.
+    expect(timeout.mock.calls.slice(1)).toEqual([[90_000], [90_000]])
+    const worstTurnMs = 2 * (TURN_TIMEOUT_MS + RETRY_DELAYS_MS.reduce((a, b) => a + b, 0))
+    expect(STALE_RESERVATION_MS).toBeGreaterThan(worstTurnMs)
   })
 
   it('needs a session', async () => {
