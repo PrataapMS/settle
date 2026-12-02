@@ -70,6 +70,28 @@ describe('scenario harness', () => {
     ])
   })
 
+  it('records a call that throws, counting it in latency but not in failure rates', async () => {
+    const gateway = createMockGateway(conversation)
+    const failing = {
+      ...gateway,
+      frameTurn: () => Promise.reject(new Error('The model took too long to answer.')),
+    }
+    const scenario: Scenario = { ...S01, messages: S01.messages.slice(0, 1), expect: [] }
+    const result = checkScenario(scenario, await runScenario(scenario, { gateway: failing, clock }))
+
+    expect(result.steps[0]!.calls.map((c) => [c.call, c.model, c.error])).toEqual([
+      ['route', expect.any(String), undefined],
+      ['frame', null, 'Error: The model took too long to answer.'],
+    ])
+    const metrics = summarize([scenario], [result])
+    expect(metrics.thrown_calls).toEqual({ route: 0, frame: 1, decision: 0, meta: 0 })
+    expect(metrics.latency_ms.frame).toEqual({ n: 1, p50: 250, p95: 250 })
+    expect(metrics.first_attempt_failure_rate).toBeNull()
+    expect(markdown('Run', [result], metrics)).toContain(
+      '| Model calls that threw (in latency) | route 0, frame 1, decision 0, meta 0 |',
+    )
+  })
+
   it('summarizes runs into the docs/09 metrics and names the report', async () => {
     const result = checkScenario(S01, await run(S01))
     const metrics = summarize([S01], [result])
