@@ -86,7 +86,7 @@ The Rate Limiting binding counts per Cloudflare location and is eventually consi
 Static assets get these from `public/_headers`; `/api` responses get them from `worker/http.ts`, plus `Cache-Control: no-store`.
 
 ```
-Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests
+Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types settle-sw; upgrade-insecure-requests
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
@@ -97,6 +97,7 @@ X-Frame-Options: DENY
 ```
 
 - No `'unsafe-eval'` anywhere and no `'unsafe-inline'` for scripts. shadcn and Tailwind compile to a static stylesheet. The one relaxation is `style-src-elem 'self' 'unsafe-inline'`: Sonner (toasts) and Radix's scroll lock (dialogs, sheets, menus) inject `<style>` elements at runtime. Injected CSS can restyle the page but can't run code or send data, since scripts, `connect-src` and Trusted Types stay locked. Style attributes set from React go through the CSSOM, which the CSP doesn't restrict, so `style-src-attr` stays at the default.
+- One Trusted Types policy, `settle-sw`, exists only to register the service worker; it accepts exactly `/sw.js` and throws for anything else.
 - Trusted Types: check in P0.4 that Turnstile works with it enforced. If it doesn't, ship `require-trusted-types-for` in `Content-Security-Policy-Report-Only` and log the decision in `11`.
 - The whole `.dev` top-level domain is on the browsers' HSTS preload list, so `*.workers.dev` is HTTPS-only from the first visit. A custom domain later needs its own preload submission (`12`).
 - An end-to-end test opens a toast, a dialog and a sheet and fails on any CSP violation, so a new library that needs more than this is caught.
