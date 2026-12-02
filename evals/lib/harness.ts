@@ -14,8 +14,9 @@ export type CallKind = 'route' | 'frame' | 'decision' | 'meta'
 export interface CallRecord {
   call: CallKind
   ms: number
-  model: string
-  prompt_version: string
+  /** Null when the call threw before returning (timeout, network). */
+  model: string | null
+  prompt_version: string | null
   cost: number
   /** The first attempt failed its checks and the one repair call ran. */
   repaired: boolean
@@ -23,6 +24,8 @@ export interface CallRecord {
   failed: string | null
   route?: RouteName
   confidence?: number
+  /** The call threw instead of returning; it still counts towards latency. */
+  error?: string
 }
 
 export interface StepResult {
@@ -63,7 +66,22 @@ function recording(gateway: Gateway, clock: () => number, calls: CallRecord[]): 
     extra: (result: T) => Partial<CallRecord> = () => ({}),
   ): Promise<T> {
     const started = clock()
-    const result = await request()
+    let result: T
+    try {
+      result = await request()
+    } catch (caught) {
+      calls.push({
+        call,
+        ms: clock() - started,
+        model: null,
+        prompt_version: null,
+        cost: 0,
+        repaired: false,
+        failed: null,
+        error: caught instanceof Error ? `${caught.name}: ${caught.message}` : String(caught),
+      })
+      throw caught
+    }
     calls.push({
       call,
       ms: clock() - started,
