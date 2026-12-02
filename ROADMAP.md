@@ -63,7 +63,7 @@ Everything works end to end: conversation, decision panel, frame review and loca
 ## P6 · Evals and polish 🚧
 
 - Twelve end-to-end scenarios that must pass before release
-- Installable PWA: open and export your decisions offline
+- ✅ Installable PWA: open and export your decisions offline
 - Prediction reminders and starter templates for common decisions
 - ✅ Fast with hundreds of decisions; graceful empty and edge states
 
