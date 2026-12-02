@@ -8,6 +8,8 @@ import { repairMessages, type Assembled } from './prompts'
 // invariants; on any failure one repair call with the problems listed; then ok or failed.
 
 export const TURN_MAX_TOKENS = 8000
+// Frame and decision turns run 20 to 45 s on the default model; the router and meta keep 45 s.
+export const TURN_TIMEOUT_MS = 90_000
 const MAX_LISTED_PROBLEMS = 12
 const MAX_REASON_CHARS = 300
 
@@ -124,7 +126,11 @@ export async function reason<T>(
         schema: spec.schema,
         maxTokens: TURN_MAX_TOKENS,
       },
-      { apiKey: context.config.secrets.openRouterApiKey, logLine: context.logLine },
+      {
+        apiKey: context.config.secrets.openRouterApiKey,
+        logLine: context.logLine,
+        timeoutMs: TURN_TIMEOUT_MS,
+      },
     )
 
   let assembled = spec.assembled
