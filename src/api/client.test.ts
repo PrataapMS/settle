@@ -72,6 +72,14 @@ describe('createGateway', () => {
     ])
   })
 
+  it('sends a starter frame by its id only', async () => {
+    const { gateway, requests } = setup([json({ ok: true, output: frameTurn, meta: META })])
+
+    await gateway.frameTurn('Should I take the offer?', { starter: 'job_offer' })
+
+    expect(requests()[0]?.body).toEqual({ text: 'Should I take the offer?', starter: 'job_offer' })
+  })
+
   it('sends only data for a decision turn: no prompt, schema or model parameters', async () => {
     const { gateway, requests } = setup([json({ ok: true, output: decisionTurn, meta: META })])
     const recent = [{ user: 'hi', settle: 'hello' }]

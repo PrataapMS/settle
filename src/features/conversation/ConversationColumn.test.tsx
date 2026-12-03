@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
+import type { Gateway } from '@/api/client'
 import { createMockGateway } from '@/api/mock'
 import { ConversationContext, createConversationStore } from '@/app/conversation'
 import { repository, settingsStore } from '@/store'
@@ -15,9 +16,9 @@ beforeEach(async () => {
   settingsStore.getState().update({ current_decision: null })
 })
 
-function renderConversation() {
+function renderConversation(gateway: Gateway = createMockGateway(main)) {
   const store = createConversationStore({
-    gateway: createMockGateway(main),
+    gateway,
     repo: repository,
     settings: settingsStore,
   })
@@ -161,6 +162,63 @@ describe('conversation column', () => {
       ]),
     )
     expect((await repository.loadDecision(id))?.state.frame.options[0]?.label).toBe('Keep renting')
+  })
+
+  it('picks a starter in the empty state, and clears it again', async () => {
+    const user = renderConversation()
+    const chips = await screen.findByRole('radiogroup', { name: 'Start from a common decision' })
+    const jobOffer = within(chips).getByRole('radio', { name: 'Job offer' })
+
+    await user.click(jobOffer)
+
+    expect(jobOffer).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText(/Starting from:/)).toHaveTextContent('Starting from: Job offer')
+    await user.click(screen.getByRole('button', { name: 'Clear the starter: Job offer' }))
+    expect(jobOffer).toHaveAttribute('aria-checked', 'false')
+    expect(screen.queryByText(/Starting from:/)).not.toBeInTheDocument()
+  })
+
+  it('picks a starter with the keyboard', async () => {
+    const user = renderConversation()
+    const chips = await screen.findByRole('radiogroup', { name: 'Start from a common decision' })
+
+    within(chips).getByRole('radio', { name: 'Rent or buy' }).focus()
+    await user.keyboard('{ArrowRight}{ArrowRight}{Enter}')
+
+    expect(within(chips).getByRole('radio', { name: 'Major purchase' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    expect(screen.getByText(/Starting from:/)).toHaveTextContent('Starting from: Major purchase')
+  })
+
+  it('sends the picked starter with the first message, then clears it', async () => {
+    const gateway = createMockGateway(main)
+    const starters: unknown[] = []
+    const user = renderConversation({
+      ...gateway,
+      frameTurn: (text, opts) => {
+        starters.push(opts?.starter)
+        return gateway.frameTurn(text, opts)
+      },
+    })
+    await user.click(await screen.findByRole('radio', { name: 'Rent or buy' }))
+
+    await say(user, said(0))
+
+    await screen.findByRole('dialog', { name: 'Review the frame' })
+    expect(starters).toEqual(['rent_or_buy'])
+    expect(screen.queryByText(/Starting from:/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the starter when the first message is too vague to start', async () => {
+    const user = renderConversation()
+    await user.click(await screen.findByRole('radio', { name: 'Technology choice' }))
+
+    await say(user, 'hmm')
+
+    expect(await screen.findByText(/Tell me what you're deciding between/)).toBeInTheDocument()
+    expect(screen.getByText(/Starting from:/)).toHaveTextContent('Starting from: Technology choice')
   })
 
   it('fills the composer from a suggestion chip', async () => {
