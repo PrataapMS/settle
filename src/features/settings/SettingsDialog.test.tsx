@@ -54,6 +54,17 @@ describe('settings dialog', () => {
     expect(
       await screen.findByText('37 of 40 turns left today · resets 00:00 UTC'),
     ).toBeInTheDocument()
+    expect(screen.getByText(/Messages that don.t change it are free/)).toBeInTheDocument()
+  })
+
+  it('links to the licence notices', async () => {
+    const user = renderSettings(twoModels)
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+
+    expect(await screen.findByRole('link', { name: 'licences' })).toHaveAttribute(
+      'href',
+      '/third-party-licenses.txt',
+    )
   })
 
   it('explains a usage error instead of the count', async () => {

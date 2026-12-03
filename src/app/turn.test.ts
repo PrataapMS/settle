@@ -121,6 +121,29 @@ describe('turn orchestrator', () => {
     expect(await repo.listDecisions()).toEqual([])
   })
 
+  it('sends a starter with the first message only, and logs nothing about it', async () => {
+    const gateway = createMockGateway(main)
+    const starters: unknown[] = []
+    const watched: Gateway = {
+      ...gateway,
+      frameTurn: (text, opts) => {
+        starters.push(opts?.starter)
+        return gateway.frameTurn(text, opts)
+      },
+    }
+    const turns = runner({ gateway: watched })
+
+    const review = expectKind(
+      await turns.send(userText(0), null, { starter: 'rent_or_buy' }),
+      'frame_review',
+    )
+    const id = await turns.confirmFrame(review.pending)
+    expectKind(await turns.send(userText(1), id, { starter: 'rent_or_buy' }), 'decision')
+
+    expect(starters).toEqual(['rent_or_buy'])
+    expect(JSON.stringify((await repo.loadDecision(id))?.log)).not.toContain('starter')
+  })
+
   it('logs the first turn plus a frame edit when the user changed the frame', async () => {
     const turns = runner({ now: clock(['2026-10-30T10:12:00+05:30', '2026-10-30T10:13:00+05:30']) })
     const review = expectKind(await turns.send(userText(0), null), 'frame_review')

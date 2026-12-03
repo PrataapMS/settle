@@ -72,6 +72,14 @@ describe('createGateway', () => {
     ])
   })
 
+  it('sends a starter frame by its id only', async () => {
+    const { gateway, requests } = setup([json({ ok: true, output: frameTurn, meta: META })])
+
+    await gateway.frameTurn('Should I take the offer?', { starter: 'job_offer' })
+
+    expect(requests()[0]?.body).toEqual({ text: 'Should I take the offer?', starter: 'job_offer' })
+  })
+
   it('sends only data for a decision turn: no prompt, schema or model parameters', async () => {
     const { gateway, requests } = setup([json({ ok: true, output: decisionTurn, meta: META })])
     const recent = [{ user: 'hi', settle: 'hello' }]
@@ -85,6 +93,25 @@ describe('createGateway', () => {
       recent,
       route: ROUTE,
     })
+  })
+
+  it('asks for the Jev turn check only when told to', async () => {
+    const routed = {
+      route: 'adds_evidence',
+      confidence: 0.9,
+      reason: 'A fact.',
+      source: 'jev',
+      meta: META,
+    }
+    const { gateway, requests } = setup([json(routed), json({ ...routed, source: 'model' })])
+
+    await gateway.route('Rent is 42,000.', { no_decision: true }, undefined, { jev: true })
+    await gateway.route('Rent is 42,000.', { no_decision: true })
+
+    expect(requests().map((r) => r.body)).toEqual([
+      { text: 'Rent is 42,000.', ctx: { no_decision: true }, jev: true },
+      { text: 'Rent is 42,000.', ctx: { no_decision: true } },
+    ])
   })
 
   it('passes a failed turn through with its prose', async () => {

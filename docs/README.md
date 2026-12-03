@@ -16,6 +16,7 @@ The specs and tools that Settle is built from. Start with `01`, then `02`; the r
 | [08 · UI spec](08-ui-spec.md) | Layout, shadcn components, every card and panel section, themes, copy formats, accessibility |
 | [09 · Testing and evals](09-testing-and-evals.md) | Test layers (including Worker security tests), golden tests, mocks, eval harness, release pass bar |
 | [10 · Security and privacy](10-security-and-privacy.md) | Threat model, sessions, rate limits and spend caps, headers, CSRF, logging, supply chain |
+| [Security review](security-review.md) | The v1.0 review: evidence for each threat-model control, OWASP ASVS level 1 pass, findings and accepted risks |
 | [12 · Deployment and operations](12-deployment-and-operations.md) | Cloudflare environments, `wrangler.jsonc`, secrets, CI/CD, free-plan budget, runbook |
 
 ## Other folders

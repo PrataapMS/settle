@@ -10,10 +10,14 @@ export const postRoute = withGuards('route', async ({ body, config, logLine }) =
   if (!parsed.success) {
     throw new ApiError(400, 'invalid_request', 'The request does not match the API.')
   }
-  const { text, ctx } = parsed.data
+  const { text, ctx, jev } = parsed.data
   if (config.llmMode === 'mock') {
     return { response: jsonResponse((await mockScript()).route(text, ctx)), costUsd: 0 }
   }
-  const result = await classify(text, ctx, { apiKey: config.secrets.openRouterApiKey, logLine })
+  const result = await classify(text, ctx, {
+    apiKey: config.secrets.openRouterApiKey,
+    logLine,
+    jev: jev === true && config.jevAvailable,
+  })
   return { response: jsonResponse(result), costUsd: result.meta.usage.cost }
 })

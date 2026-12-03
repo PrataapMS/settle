@@ -4,9 +4,20 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { licenceNotices } from './tools/licence-notices.ts'
 
 // Cloudflare's always-pass Turnstile test site key; real keys are per environment (docs/12).
 const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA'
+const isMock = process.env.LLM_MODE === 'mock'
+// Mock calls cost nothing, so the e2e flows get more calls than the deployed per-session cap.
+const MOCK_LIMITS = {
+  session_daily_calls: 40,
+  session_daily_aux_calls: 100,
+  session_daily_usd: 0.75,
+  ip_daily_usd: 2,
+  global_daily_usd: 5,
+  global_monthly_usd: 25,
+}
 
 export default defineConfig(({ command }) => ({
   plugins: [
@@ -20,8 +31,9 @@ export default defineConfig(({ command }) => ({
           ? {
               vars: {
                 ENVIRONMENT: 'development',
-                LLM_MODE: process.env.LLM_MODE === 'mock' ? 'mock' : 'live',
+                LLM_MODE: isMock ? 'mock' : 'live',
                 TURNSTILE_SITE_KEY: TURNSTILE_TEST_SITE_KEY,
+                ...(isMock ? { LIMITS: MOCK_LIMITS } : {}),
               },
             }
           : undefined,
@@ -63,13 +75,15 @@ export default defineConfig(({ command }) => ({
             }),
         ],
         navigateFallback: '/',
-        navigateFallbackDenylist: [/^\/api(\/|$)/],
+        // The licence notices are a plain file, not an app route.
+        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/third-party-licenses\.txt$/],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
         // One self-contained sw.js: importScripts is a Trusted Types sink under the CSP.
         inlineWorkboxRuntime: true,
       },
     }),
+    licenceNotices(),
   ],
   build: {
     // Inlined fonts become data: URIs, which the CSP's font-src 'self' blocks.

@@ -8,6 +8,7 @@ import type { DecisionEntry } from '@/core/schema'
 import type { LoadedDecision } from '@/store/repo'
 import { useCountdown } from '@/lib/use-countdown'
 import { Eyebrow } from './parts'
+import { StartingFrom } from './Starters'
 
 /** Follow-up suggestions: the latest record's, plus /transparency until a meta turn at this version. */
 function suggestions(decision: LoadedDecision | null): string[] {
@@ -73,6 +74,7 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
             {blocked.error.message} Reading and export still work.
           </p>
         )}
+        {!decision && <StartingFrom />}
         <label htmlFor="composer">
           <Eyebrow>{decision ? 'Follow up' : 'Your decision'}</Eyebrow>
         </label>

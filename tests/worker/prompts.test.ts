@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DecisionEntry, LogEntry, State } from '@/core/schema'
+import { starterFrame } from '@/core/starters'
 import type { ChatMessage } from '../../worker/llm/openrouter'
 import {
   decisionTurnMessages,
@@ -81,12 +82,35 @@ describe('prompt assembly', () => {
     expect(messages[1]).toEqual({ role: 'user', content: text })
   })
 
-  it('assembles the frame turn with the shared rules and the date', () => {
+  it('assembles the frame turn with the shared rules and the date', async () => {
     const { messages, promptVersion } = frameTurnMessages('Rent or buy?', V3_SENT_MS)
 
-    expect(promptVersion).toBe('shared-rules@1+frame-turn@2')
-    expect(messages[0]?.content).toContain('Today is 30 October 2026.')
-    expect(messages[0]?.content).toContain('This is the first message of a new decision.')
+    expect(promptVersion).toBe('shared-rules@1+frame-turn@3')
+    const system = messages[0]?.content ?? ''
+    expect(system).toContain('Today is 30 October 2026.')
+    expect(system).toContain('This is the first message of a new decision.')
+    expect(system).toMatch(/\n\nThe user's first message follows\.$/)
+    expect(system).not.toMatch(/starter|---|\{\{/i)
+    await expect(render(messages)).toMatchFileSnapshot('./__snapshots__/frame-turn.txt')
+  })
+
+  it('adds a starter frame to the system message only', () => {
+    const text = 'Should I take the offer from the startup?'
+    const plain = frameTurnMessages(text, V3_SENT_MS)
+
+    const { messages, promptVersion } = frameTurnMessages(text, V3_SENT_MS, 'job_offer')
+
+    expect(promptVersion).toBe(plain.promptVersion)
+    expect(messages).toHaveLength(2)
+    expect(messages[1]).toEqual({ role: 'user', content: text })
+    const system = messages[0]?.content ?? ''
+    const [before, after] = (plain.messages[0]?.content ?? '').split("The user's first message")
+    expect(system.startsWith(before ?? '-')).toBe(true)
+    expect(system.endsWith(`The user's first message${after ?? '-'}`)).toBe(true)
+    expect(system).toContain('The starter frame\nThe user chose to start from a common decision')
+    expect(system).toContain(`\n\n${JSON.stringify(starterFrame('job_offer'))}\n\n`)
+    expect(system).not.toContain(text)
+    expect(system).not.toMatch(/\{\{[A-Z_]+\}\}|^---$/m)
   })
 
   it('appends the invalid output and the listed errors for the repair call', () => {

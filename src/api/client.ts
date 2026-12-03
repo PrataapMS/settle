@@ -11,12 +11,14 @@ import {
   UsageSummary,
   type DecisionTurnRequest,
   type Frame,
+  type FrameTurnRequest,
   type LoggedRoute,
   type RouteContext,
   type State,
   type TurnPair,
   type TurnResult,
 } from '@/core/schema'
+import type { StarterId } from '@/core/starters'
 
 // Typed calls to the same-origin /api (docs/02). The browser sends data only; the Worker owns
 // prompts, schemas, model parameters and keys.
@@ -24,6 +26,11 @@ import {
 export interface CallOpts {
   model?: string
   signal?: AbortSignal
+}
+
+interface FrameTurnOpts extends CallOpts {
+  /** A starter frame to adapt; only its id is sent, the Worker holds the frames. */
+  starter?: StarterId
 }
 
 /** `code` is a docs/02 error code, or `network` / `invalid_response` from this client. */
@@ -58,8 +65,13 @@ export interface ClientOptions {
 export interface Gateway {
   config(signal?: AbortSignal): Promise<PublicConfig>
   usage(signal?: AbortSignal): Promise<UsageSummary>
-  route(text: string, ctx: RouteContext, signal?: AbortSignal): Promise<RouteResponse>
-  frameTurn(text: string, opts?: CallOpts): Promise<TurnResult<FrameTurnOutput>>
+  route(
+    text: string,
+    ctx: RouteContext,
+    signal?: AbortSignal,
+    opts?: { jev?: boolean },
+  ): Promise<RouteResponse>
+  frameTurn(text: string, opts?: FrameTurnOpts): Promise<TurnResult<FrameTurnOutput>>
   decisionTurn(
     text: string,
     frame: Frame,
@@ -180,10 +192,19 @@ export function createGateway(options: ClientOptions): Gateway {
   return {
     config: (signal) => send(PublicConfig, { path: '/api/config', signal }),
     usage: (signal) => sendWithSession(UsageSummary, { path: '/api/usage', signal }),
-    route: (text, ctx, signal) =>
-      sendWithSession(RouteResponse, { path: '/api/route', body: { text, ctx }, signal }),
-    frameTurn: (text, opts = {}) =>
-      turn('/api/frame-turn', withModel({ text }, opts), FrameTurnOutput, opts.signal),
+    route: (text, ctx, signal, opts = {}) =>
+      sendWithSession(RouteResponse, {
+        path: '/api/route',
+        body: { text, ctx, ...(opts.jev ? { jev: true } : {}) },
+        signal,
+      }),
+    frameTurn: (text, opts = {}) => {
+      const body: FrameTurnRequest = withModel(
+        opts.starter === undefined ? { text } : { text, starter: opts.starter },
+        opts,
+      )
+      return turn('/api/frame-turn', body, FrameTurnOutput, opts.signal)
+    },
     decisionTurn: (text, frame, state, recent, route, opts = {}) => {
       const body: DecisionTurnRequest = withModel({ text, frame, state, recent, route }, opts)
       return turn('/api/decision-turn', body, DecisionTurnOutput, opts.signal)

@@ -1,6 +1,7 @@
 import type { RequestContext, RouteHandler, RouteTable } from './context'
 import { enforceRateLimit } from './security/limits'
 import { requireSession, sessionLogPrefix, type Session } from './security/session'
+import type { CallCounter } from './security/quota'
 import { reserveSpend } from './security/spend'
 
 export type ModelJob = 'frame_turn' | 'decision_turn' | 'route' | 'meta' | 'intuition'
@@ -10,17 +11,20 @@ type SessionRateLimiter =
 
 interface JobSpec {
   limiter: SessionRateLimiter
+  // Only frame and decision turns count as the user's daily turns; the rest have their own cap.
+  counter: CallCounter
   // Fixed worst cases; frame and decision turns cover the call and its one repair call
   // (about $0.02 each on the default model at max_tokens).
   worstCaseUsd: number
 }
 
 export const JOBS: Readonly<Record<ModelJob, JobSpec>> = {
-  frame_turn: { limiter: 'RL_SESSION_TURN', worstCaseUsd: 0.08 },
-  decision_turn: { limiter: 'RL_SESSION_TURN', worstCaseUsd: 0.08 },
-  route: { limiter: 'RL_SESSION_ROUTE', worstCaseUsd: 0.01 },
-  meta: { limiter: 'RL_SESSION_META', worstCaseUsd: 0.02 },
-  intuition: { limiter: 'RL_SESSION_INTUITION', worstCaseUsd: 0.01 },
+  frame_turn: { limiter: 'RL_SESSION_TURN', counter: 'turns', worstCaseUsd: 0.08 },
+  decision_turn: { limiter: 'RL_SESSION_TURN', counter: 'turns', worstCaseUsd: 0.08 },
+  // Jev's price varies with the model it picks; covers a Jev try plus the fallback.
+  route: { limiter: 'RL_SESSION_ROUTE', counter: 'aux_calls', worstCaseUsd: 0.02 },
+  meta: { limiter: 'RL_SESSION_META', counter: 'aux_calls', worstCaseUsd: 0.02 },
+  intuition: { limiter: 'RL_SESSION_INTUITION', counter: 'aux_calls', worstCaseUsd: 0.01 },
 }
 
 export interface GuardedContext extends RequestContext {
@@ -31,6 +35,9 @@ export interface MeteredResponse {
   response: Response
   // Actual upstream cost (OpenRouter `usage.cost`); 0 when nothing was generated.
   costUsd: number
+  // False when the call ran but gave nothing usable (a turn that failed after its repair):
+  // its cost is still metered, but it doesn't count toward the day's calls. Defaults to true.
+  completed?: boolean
 }
 
 const GUARDED_JOB = Symbol('guardedJob')
@@ -51,7 +58,12 @@ export function withGuards(
     context.logLine.session_prefix = await sessionLogPrefix(session.id)
     await enforceRateLimit(env[JOBS[job].limiter], session.id)
 
-    const reservation = await reserveSpend(context, session.id, JOBS[job].worstCaseUsd)
+    const reservation = await reserveSpend(
+      context,
+      session.id,
+      JOBS[job].worstCaseUsd,
+      JOBS[job].counter,
+    )
     let metered: MeteredResponse
     try {
       metered = await handler({ ...context, session })
@@ -59,7 +71,7 @@ export function withGuards(
       await reservation.settle(0, false)
       throw error
     }
-    await reservation.settle(metered.costUsd, true)
+    await reservation.settle(metered.costUsd, metered.completed ?? true)
     return metered.response
   }
   return Object.assign(guarded, { [GUARDED_JOB]: job })

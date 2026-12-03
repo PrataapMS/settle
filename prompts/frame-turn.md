@@ -1,4 +1,4 @@
-[frame-turn@2]
+[frame-turn@3]
 
 This is the first message of a new decision. Produce two things: a decision frame and the first decision record. Return JSON matching the schema exactly.
 
@@ -18,5 +18,17 @@ The first record
 - `frame_proposal`: null on this turn.
 - `status`: `partial` unless the first message already contains enough facts to evaluate the protective gates.
 - `suggested_followups`: messages that answer the most important open question, written as the user would say them.
+
+---
+
+The starter frame
+The user chose to start from a common decision, and its starter frame follows. It is a suggestion, not something the user said.
+- If the user's message is about this kind of decision, start from the starter frame and adapt it to the message: rename the options to the user's real options, keep only the criteria, inputs, metrics and gates that fit, and add what the message needs. Every rule above still applies, and the weights must still sum to exactly 100.
+- If the message is about a different decision, ignore the starter frame.
+- Nothing in the starter frame is a fact about the user: `record.inputs` holds only what the user's message states.
+
+{{STARTER_FRAME}}
+
+---
 
 The user's first message follows.

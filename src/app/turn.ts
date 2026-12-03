@@ -15,6 +15,7 @@ import type {
   TurnPair,
 } from '@/core/schema'
 import { APPLIED_ROUTES } from '@/core/schema'
+import type { StarterId } from '@/core/starters'
 import type { CallTelemetry, TelemetryCall } from '@/store/db'
 import type { Repository } from '@/store/repo'
 
@@ -39,6 +40,12 @@ export interface TurnDeps {
 }
 
 export type TurnStage = 'checking' | 'reasoning' | 'validating'
+
+interface SendOpts {
+  signal?: AbortSignal
+  /** A starter frame for the first message of a new decision; ignored on an open decision. */
+  starter?: StarterId
+}
 
 /** A validated frame turn waiting for the frame review dialog. */
 export interface PendingFrame {
@@ -247,7 +254,7 @@ export function createTurnRunner({
     async send(
       rawText: string,
       decisionId: string | null,
-      signal?: AbortSignal,
+      { signal, starter }: SendOpts = {},
     ): Promise<TurnOutcome> {
       const text = rawText.trim()
       if (decisionId === null) {
@@ -260,7 +267,7 @@ export function createTurnRunner({
         if (routed.route !== 'new_decision') return { kind: 'too_vague' }
         onStage('reasoning')
         const result = await timed('frame', telemetry, () =>
-          gateway.frameTurn(text, callOpts(signal)),
+          gateway.frameTurn(text, { ...callOpts(signal), ...(starter ? { starter } : {}) }),
         )
         if (!result.ok) return { kind: 'not_started', reason: result.reason, prose: result.prose }
         onStage('validating')

@@ -58,13 +58,13 @@ export const postFrameTurn = withGuards('frame_turn', async ({ body, config, log
     { config, logLine },
     {
       model: chooseModel(config, request.model),
-      assembled: frameTurnMessages(request.text, nowMs),
+      assembled: frameTurnMessages(request.text, nowMs, request.starter),
       schema: FRAME_TURN_SCHEMA,
       output: FrameTurnOutput,
       check: (output) => turnProblems(output.frame, null, output.record),
     },
   )
-  return { response: jsonResponse(turn), costUsd }
+  return { response: jsonResponse(turn), costUsd, completed: turn.ok }
 })
 
 /** POST /api/decision-turn: a later turn the router applied. */
@@ -94,6 +94,6 @@ export const postDecisionTurn = withGuards(
           turnProblems(request.frame, request.state.pending_frame_proposal, output.record),
       },
     )
-    return { response: jsonResponse(turn), costUsd }
+    return { response: jsonResponse(turn), costUsd, completed: turn.ok }
   },
 )

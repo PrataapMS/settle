@@ -1,0 +1,112 @@
+import type { FrameDraft } from '@/core/schema'
+
+export const majorPurchase: FrameDraft = {
+  decision_type: 'major_purchase',
+  title: 'Buy now or wait',
+  currency: null,
+  options: [
+    { id: 'buy_now', label: 'Buy now' },
+    { id: 'wait', label: 'Wait and save' },
+  ],
+  criteria: [
+    { id: 'affordability', label: 'Fits the budget', weight: 30 },
+    { id: 'need', label: 'How much it is needed now', weight: 25 },
+    { id: 'value', label: 'Value for money', weight: 20 },
+    { id: 'running_costs', label: 'Running and upkeep costs', weight: 15 },
+    { id: 'flexibility', label: 'Resale and flexibility', weight: 10 },
+  ],
+  inputs: [
+    { id: 'purchase_price', label: 'Price', type: 'number', unit: 'money', required: true },
+    {
+      id: 'upfront_payment',
+      label: 'Paid upfront',
+      type: 'number',
+      unit: 'money',
+      required: true,
+    },
+    {
+      id: 'loan_rate_pct',
+      label: 'Loan interest rate',
+      type: 'number',
+      unit: '% a year',
+      required: true,
+    },
+    { id: 'loan_years', label: 'Loan tenure', type: 'number', unit: 'years', required: true },
+    {
+      id: 'gross_income_month',
+      label: 'Gross household income',
+      type: 'number',
+      unit: 'money/month',
+      required: true,
+    },
+    {
+      id: 'savings_after_months',
+      label: 'Savings left after paying upfront',
+      type: 'number',
+      unit: 'months of expenses',
+      required: true,
+    },
+    {
+      id: 'running_costs_month',
+      label: 'Running costs (fuel, insurance, upkeep)',
+      type: 'number',
+      unit: 'money/month',
+      required: false,
+    },
+  ],
+  metrics: [
+    {
+      id: 'loan_principal',
+      label: 'Loan amount',
+      unit: 'money',
+      expr: 'purchase_price - upfront_payment',
+    },
+    {
+      id: 'emi',
+      label: 'Monthly instalment',
+      unit: 'money/month',
+      expr: 'pmt(loan_rate_pct, loan_years, loan_principal)',
+    },
+    {
+      id: 'monthly_cost',
+      label: 'All-in monthly cost',
+      unit: 'money/month',
+      expr: 'emi + running_costs_month',
+    },
+    {
+      id: 'cost_ratio',
+      label: 'Monthly cost as share of gross income',
+      unit: 'ratio',
+      expr: 'monthly_cost / gross_income_month',
+    },
+  ],
+  gates: [
+    {
+      id: 'g_afford',
+      label: 'Affordability',
+      subject: 'cost_ratio',
+      op: '<=',
+      threshold: 0.15,
+      threshold_text: 'Monthly cost at most 15% of gross monthly income',
+      protective: true,
+      depends_on: [
+        'purchase_price',
+        'upfront_payment',
+        'loan_rate_pct',
+        'loan_years',
+        'running_costs_month',
+        'gross_income_month',
+      ],
+    },
+    {
+      id: 'g_reserve',
+      label: 'Reserve after buying',
+      subject: 'savings_after_months',
+      op: '>=',
+      threshold: 6,
+      threshold_text: '6+ months of essential expenses left in savings',
+      protective: true,
+      depends_on: ['savings_after_months'],
+    },
+  ],
+}

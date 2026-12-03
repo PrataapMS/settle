@@ -72,6 +72,24 @@ test('golden path with the keyboard only', async ({ page }) => {
   await expect(page.getByRole('article', { name: 'Turn 2' })).toBeFocused()
 })
 
+test('starter: a picked common decision is sent by id with the first message', async ({ page }) => {
+  const chips = page.getByRole('radiogroup', { name: 'Start from a common decision' })
+  await chips.getByRole('radio', { name: 'Rent or buy' }).click()
+  await expect(page.getByText('Starting from: Rent or buy')).toBeVisible()
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBe(0)
+
+  const frameTurn = page.waitForRequest('**/api/frame-turn')
+  await say(page, said(0))
+
+  expect((await frameTurn).postDataJSON()).toMatchObject({ text: said(0), starter: 'rent_or_buy' })
+  await page.getByRole('button', { name: 'Start with this frame' }).click()
+  await expect(page.getByRole('article', { name: 'Turn 1' })).toBeVisible()
+  await expect(page.getByText(/Starting from:/)).toHaveCount(0)
+})
+
 test('clarify: a vague message is not applied until the user says so', async ({ page }) => {
   await start(page)
   await say(page, said(1))

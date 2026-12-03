@@ -32,12 +32,15 @@
       // Claude models reject the full frame-turn schema ("compiled grammar is too large").
       { "id": "google/gemini-3.8-flash", "label": "Gemini 3.8 Flash" },
     ],
+    // Jev (typesafe/jev-router) passed the router eval: 94%, p95 3.7 s; users opt in in Settings.
+    "JEV_TURN_CHECK": true,
     "LIMITS": {
-      "session_daily_calls": 40,
-      "session_daily_usd": 0.75,
+      "session_daily_calls": 5,
+      "session_daily_aux_calls": 25,
+      "session_daily_usd": 0.25,
       "ip_daily_usd": 2,
-      "global_daily_usd": 5,
-      "global_monthly_usd": 25,
+      "global_daily_usd": 0.65,
+      "global_monthly_usd": 20,
     },
   },
   "durable_objects": {
@@ -101,9 +104,12 @@
         // Public site key of the "settle-staging" widget (settle-staging.prataap-one.workers.dev).
         "TURNSTILE_SITE_KEY": "0x4AAAAAAGaRhYCyY4TSPn4f",
         "MODEL_ALLOWLIST": [{ "id": "google/gemini-3.8-flash", "label": "Gemini 3.8 Flash" }],
+        // Jev (typesafe/jev-router) passed the router eval: 94%, p95 3.7 s; users opt in in Settings.
+        "JEV_TURN_CHECK": true,
         "LIMITS": {
-          "session_daily_calls": 40,
-          "session_daily_usd": 0.75,
+          "session_daily_calls": 5,
+          "session_daily_aux_calls": 25,
+          "session_daily_usd": 0.25,
           "ip_daily_usd": 2,
           "global_daily_usd": 1,
           "global_monthly_usd": 5,

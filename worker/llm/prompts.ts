@@ -1,4 +1,5 @@
 import type { Frame, LoggedRoute, RouteContext, State, TurnPair } from '@/core/schema'
+import { starterFrame, type StarterId } from '@/core/starters'
 import decisionTurnFile from '../../prompts/decision-turn.md?raw'
 import frameTurnFile from '../../prompts/frame-turn.md?raw'
 import metaFile from '../../prompts/meta.md?raw'
@@ -48,8 +49,20 @@ function metaAnswerPrompt(file: string): Prompt {
   return parsePrompt(file.slice(start))
 }
 
+// frame-turn.md: the prompt, the starter section and the closing line, split by `---` rules.
+// The starter section is sent only when the user picked a starter frame.
+function frameTurnPrompt(file: string): Prompt & { starter: string; closing: string } {
+  const { tag, body } = parsePrompt(file)
+  const parts = body.split(/^---\s*$/m).map((part) => part.trim())
+  const [main, starter, closing] = parts
+  if (parts.length !== 3 || !main || !starter || !closing) {
+    throw new Error('frame-turn.md must have a starter section between two --- rules')
+  }
+  return { tag, body: main, starter, closing }
+}
+
 const SHARED_RULES = parsePrompt(sharedRulesFile)
-const FRAME_TURN = parsePrompt(frameTurnFile)
+const FRAME_TURN = frameTurnPrompt(frameTurnFile)
 const DECISION_TURN = parsePrompt(decisionTurnFile)
 const ROUTER = parsePrompt(routerFile)
 const REPAIR = repairPrompt(repairFile)
@@ -112,10 +125,19 @@ function version(prompts: readonly Prompt[]): string {
   return prompts.map((p) => p.tag).join('+')
 }
 
-export function frameTurnMessages(text: string, nowMs: number): Assembled {
-  const prompts = [SHARED_RULES, FRAME_TURN]
+/** The first turn; a starter frame, if picked, goes in the system message as a suggestion. */
+export function frameTurnMessages(text: string, nowMs: number, starter?: StarterId): Assembled {
+  const turn: Prompt = {
+    tag: FRAME_TURN.tag,
+    body: [FRAME_TURN.body, ...(starter ? [FRAME_TURN.starter] : []), FRAME_TURN.closing].join(
+      '\n\n',
+    ),
+  }
+  const prompts = [SHARED_RULES, turn]
+  const values: Record<string, string> = { TODAY: formatToday(nowMs) }
+  if (starter) values.STARTER_FRAME = JSON.stringify(starterFrame(starter))
   return {
-    messages: [system(prompts, { TODAY: formatToday(nowMs) }), { role: 'user', content: text }],
+    messages: [system(prompts, values), { role: 'user', content: text }],
     promptVersion: version(prompts),
   }
 }

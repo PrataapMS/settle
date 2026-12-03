@@ -11,6 +11,7 @@ import { invoke, startSession, uniqueIp, type ErrorEnvelope, type InvokeOptions 
 const TURN_PATH = '/api/test-turn'
 const DEFAULT_LIMITS = {
   session_daily_calls: 40,
+  session_daily_aux_calls: 100,
   session_daily_usd: 0.75,
   ip_daily_usd: 2,
   global_daily_usd: 5,
@@ -19,10 +20,13 @@ const DEFAULT_LIMITS = {
 
 type TurnHandler = () => Promise<MeteredResponse>
 
-function routesWith(handler: TurnHandler): RouteTable {
+const ROUTE_PATH = '/api/test-route'
+
+function routesWith(handler: TurnHandler, routeHandler: TurnHandler = handler): RouteTable {
   return {
     ...ROUTES,
     [TURN_PATH]: { method: 'POST', handle: withGuards('decision_turn', handler) },
+    [ROUTE_PATH]: { method: 'POST', handle: withGuards('route', routeHandler) },
   }
 }
 
@@ -33,6 +37,10 @@ const costs =
 
 function turn(handler: TurnHandler, options: Omit<InvokeOptions, 'routes' | 'body'> = {}) {
   return invoke(TURN_PATH, { ...options, body: { text: 'hello' }, routes: routesWith(handler) })
+}
+
+function route(handler: TurnHandler, options: Omit<InvokeOptions, 'routes' | 'body'> = {}) {
+  return invoke(ROUTE_PATH, { ...options, body: { text: 'hello' }, routes: routesWith(handler) })
 }
 
 interface BudgetState {
@@ -48,8 +56,14 @@ async function readBudget(): Promise<BudgetState> {
   return state ?? { dailyUsd: 0, reservations: {} }
 }
 
-async function usage(cookie: string): Promise<{ calls_left: number; budget_left_usd: number }> {
-  return (await invoke('/api/usage', { cookie })).json()
+interface Usage {
+  calls_left: number
+  calls_limit: number
+  budget_left_usd: number
+}
+
+async function usage(cookie: string, limits = DEFAULT_LIMITS): Promise<Usage> {
+  return (await invoke('/api/usage', { cookie, env: { LIMITS: limits } })).json()
 }
 
 afterEach(() => {
@@ -92,6 +106,51 @@ describe('withGuards', () => {
     expect(third.status).toBe(429)
     expect((await third.json<ErrorEnvelope>()).error.code).toBe('quota_exhausted')
     expect(Number(third.headers.get('Retry-After'))).toBeGreaterThan(0)
+  })
+
+  it('leaves 3 of 5 turns after two applied messages (a route call and a turn each)', async () => {
+    const limits = { ...DEFAULT_LIMITS, session_daily_calls: 5 }
+    const cookie = await startSession({ env: { LIMITS: limits } })
+
+    for (let message = 0; message < 2; message += 1) {
+      expect((await route(costs(0.001), { cookie, env: { LIMITS: limits } })).status).toBe(200)
+      expect((await turn(costs(0.02), { cookie, env: { LIMITS: limits } })).status).toBe(200)
+    }
+
+    expect(await usage(cookie, limits)).toMatchObject({ calls_left: 3, calls_limit: 5 })
+  })
+
+  it('leaves the turn count unchanged after an off-topic message (a route call only)', async () => {
+    const cookie = await startSession()
+
+    expect((await route(costs(0.001), { cookie })).status).toBe(200)
+
+    expect(await usage(cookie)).toMatchObject({ calls_left: 40 })
+  })
+
+  it('does not count a refused turn', async () => {
+    const limits = { ...DEFAULT_LIMITS, session_daily_calls: 1 }
+    const cookie = await startSession({ env: { LIMITS: limits } })
+
+    await turn(costs(0.01), { cookie, env: { LIMITS: limits } })
+    const refused = await turn(costs(0.01), { cookie, env: { LIMITS: limits } })
+
+    expect(refused.status).toBe(429)
+    expect(await usage(cookie, limits)).toMatchObject({ calls_left: 0, budget_left_usd: 0.74 })
+  })
+
+  it('caps route, meta and intuition calls separately with 429 quota_exhausted', async () => {
+    const limits = { ...DEFAULT_LIMITS, session_daily_aux_calls: 2 }
+    const cookie = await startSession({ env: { LIMITS: limits } })
+
+    await route(costs(0.001), { cookie, env: { LIMITS: limits } })
+    await route(costs(0.001), { cookie, env: { LIMITS: limits } })
+    const third = await route(costs(0.001), { cookie, env: { LIMITS: limits } })
+    const stillATurn = await turn(costs(0.01), { cookie, env: { LIMITS: limits } })
+
+    expect(third.status).toBe(429)
+    expect((await third.json<ErrorEnvelope>()).error.code).toBe('quota_exhausted')
+    expect(stillATurn.status).toBe(200)
   })
 
   it('answers every session with 503 once the global daily budget is spent', async () => {

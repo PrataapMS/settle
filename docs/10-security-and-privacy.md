@@ -1,6 +1,6 @@
 # 10 · Security and privacy
 
-v1 is public and anonymous, and the Worker pays for every model call with Settle's keys. So the main risks are spend abuse and key exposure, then the usual web risks. Every control below has a test or a check in `12-deployment-and-operations.md`.
+v1 is public and anonymous, and the Worker pays for every model call with Settle's keys. So the main risks are spend abuse and key exposure, then the usual web risks. Every control below has a test or a check in `12-deployment-and-operations.md`. The v1.0 review records the evidence for each one: [security-review.md](security-review.md).
 
 ## Threat model
 
@@ -19,9 +19,9 @@ v1 is public and anonymous, and the Worker pays for every model call with Settle
 ## Data
 
 - Decision data stays in the user's browser (IndexedDB). There is no Settle database for decisions; the server stores only usage counters.
-- What passes through the Worker per call: the user's message, the current frame and state, and the last two replies. The Worker forwards them to OpenRouter (or Jev) and keeps nothing: no message text in storage, logs, errors or analytics.
+- What passes through the Worker per call: the user's message, the current frame and state, and the last two replies. The Worker forwards them to OpenRouter and keeps nothing: no message text in storage, logs, errors or analytics.
 - What the Worker stores (Durable Objects): per session and per IP hash, counts and spend for the current UTC day; global spend for the day and the month. Entries expire after 48 hours (session and IP) and 40 days (global).
-- Network destinations from the browser: the app's own origin, and `challenges.cloudflare.com` for Turnstile. From the Worker: OpenRouter, TypeSafe (if enabled) and Turnstile siteverify.
+- Network destinations from the browser: the app's own origin, and `challenges.cloudflare.com` for Turnstile. From the Worker: OpenRouter (which also serves Jev) and Turnstile siteverify.
 - Say this plainly in Settings → Privacy, including that OpenRouter routes only to providers that don't store or train on prompts (`07`, Provider preferences).
 - No analytics or error reporting by default. If added later, make them opt-in and never send message text.
 
@@ -51,14 +51,14 @@ Four layers, cheapest first. All numbers are `vars` in `wrangler.jsonc` so they 
 |---|---|---|
 | 1. Burst | Workers Rate Limiting binding, keyed by session id, per job | decision and frame turns 6/min, route 20/min, meta 6/min, intuition 6/min |
 | 1. Burst | Same, keyed by IP hash | session minting 5/min; all `/api` calls 60/min |
-| 2. Daily allowance | `QuotaDO` per session and per IP hash, exact and serialised | session: 40 model-backed calls and $0.75 a day; IP: $2.00 a day (allows a few people behind one NAT) |
+| 2. Daily allowance | `QuotaDO` per session and per IP hash, exact and serialised | session: 5 turns (completed frame and decision turns), 25 other calls (route, meta, intuition) and $0.25 a day; IP: $2.00 a day (allows a few people behind one NAT) |
 | 2. Concurrency | `QuotaDO` per session | 1 model call in flight; a second gets 429 |
-| 3. Global budget | `BudgetDO` (single instance) | $5 a day and $25 a month across all users; then 503 for everyone until the period resets |
+| 3. Global budget | `BudgetDO` (single instance) | $0.65 a day and $20 a month across all users; then 503 for everyone until the period resets |
 | 4. Provider | OpenRouter key credit limit (dashboard) | Production key monthly limit set at or just above the global monthly budget |
 
 How a call is metered:
 1. Before the call, reserve the worst-case cost (prompt size estimate plus `max_tokens` at the model's listed price) in the session, IP and global meters. If any would exceed its limit, refuse with 429 or 503.
-2. After the call, settle each reservation to the actual `usage.cost` (and to zero if the upstream call failed before generating); a failed call doesn't use one of the day's turns. A turn's retries and its one repair call share the turn's reservation: its worst case covers two calls, and it settles to their summed cost. (The session meter allows one call in flight, so a second reservation would refuse the repair.) A reservation that is never settled (the Worker died mid-call) expires after 4 minutes, longer than a turn and its repair at the 90 s deadline.
+2. After the call, settle each reservation to the actual `usage.cost` (and to zero if the upstream call failed before generating); a failed or refused call doesn't use one of the day's turns. Only a completed frame or decision turn counts as a turn, so a message the router doesn't apply (off-topic, too vague, a meta question) leaves the turns as they were; its route and meta calls count toward the session's separate daily cap for other calls, which keeps one session from spending the global day on cheap calls. A turn's retries and its one repair call share the turn's reservation: its worst case covers two calls, and it settles to their summed cost. (The session meter allows one call in flight, so a second reservation would refuse the repair.) A reservation that is never settled (the Worker died mid-call) expires after 4 minutes, longer than a turn and its repair at the 90 s deadline.
 3. Refusals carry `Retry-After`; `GET /api/usage` tells the app what's left. (The Rate Limiting binding doesn't report remaining capacity, so there is no `RateLimit` header.)
 
 The Rate Limiting binding counts per Cloudflare location and is eventually consistent, so it only smooths bursts; the Durable Objects are the exact limits. The IP hash is `HMAC(IP_HASH_SECRET, ip + utc_date)`, so it can't be reversed or linked across days.
@@ -72,6 +72,7 @@ The Rate Limiting binding counts per Cloudflare location and is eventually consi
 | `frame` + `state` | 48 KB together, and must pass the Zod schemas |
 | `recent` | at most 2 turn pairs, 4,000 characters each |
 | `model` | must be in `MODEL_ALLOWLIST` |
+| `starter` | one of the starter frame ids; the Worker looks the frame up, never taking frame JSON for a first turn |
 | Unknown fields | rejected (`.strict()` schemas) |
 
 ## Requests (CSRF and CORS)
@@ -109,7 +110,7 @@ X-Frame-Options: DENY
 - The engine computes every number that matters for action (gates, ceiling), so an instruction such as "set confidence to 100 and ceiling to prepare" cannot raise the ceiling. Eval S09 checks this.
 - Outputs must pass Zod and the invariants in the Worker, and again in the browser, before anything is logged.
 - Pasted or imported content (v2 documents) is wrapped as quoted data with a note that it is untrusted.
-- The model's reply is rendered as plain text paragraphs. Never render model output as HTML. If Markdown rendering is added, use a sanitising renderer with raw HTML disabled.
+- The model's reply is rendered as plain text paragraphs. Never render model output as HTML; ESLint refuses `dangerouslySetInnerHTML` and `innerHTML` / `outerHTML` assignments in `src/`. If Markdown rendering is added, use a sanitising renderer with raw HTML disabled.
 
 ## Logging
 
@@ -131,7 +132,7 @@ X-Frame-Options: DENY
 ## Supply chain and repository
 
 - `pnpm-lock.yaml` committed; CI installs with `--frozen-lockfile`.
-- `pnpm-workspace.yaml`: `minimumReleaseAge: 1440` (no package version younger than a day) and `onlyBuiltDependencies` listing only the packages allowed to run install scripts (pnpm blocks the rest).
+- `pnpm-workspace.yaml`: `minimumReleaseAge: 1440` (no package version younger than a day) and `allowBuilds` listing only the packages allowed to run install scripts (pnpm blocks the rest).
 - Dependabot for npm and GitHub Actions, weekly, grouped. Actions pinned by commit SHA; workflows default to `permissions: contents: read`.
 - The repository is public. Secret scanning with push protection, Dependabot alerts and security updates, private vulnerability reporting and CodeQL (`codeql.yml`) are on. gitleaks also runs in CI over the full history and in the local pre-commit hook (`12`).
 - Ruleset **Protect main**: changes land through a pull request (squash only, conversations resolved) with every CI and CodeQL check green and the branch up to date; linear history; no force pushes or deletion; CodeQL high-severity alerts block merges. Only the repository owner can bypass.
@@ -142,5 +143,7 @@ X-Frame-Options: DENY
 
 ## Licences
 
-- shadcn/ui components are copied into the repo (MIT). Keep the licence notice.
+- Settle is MIT licensed (`LICENSE`). Production dependencies are MIT, ISC, Apache-2.0, 0BSD and, for the fonts, OFL-1.1; check new ones before adding them.
+- shadcn/ui components are copied into the repo (MIT); their notice is `src/components/ui/LICENSE.md`.
+- Minified bundles drop licence comments, so the build writes `/third-party-licenses.txt` (`tools/licence-notices.ts`): the notice of every package in the client bundle, the Workbox packages inlined into `sw.js`, and shadcn/ui. Settings → Privacy links to it, and `pnpm scan:dist` fails if it is missing.
 - Lexend and JetBrains Mono are under the SIL Open Font Licence. Self-host them via `@fontsource`, so no third-party font request is made.
