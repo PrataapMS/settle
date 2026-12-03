@@ -46,3 +46,7 @@ __pycache__
 plan/
 docs/11-decisions-log.md
 CLAUDE.local.md
+
+# Spike raw outputs
+spikes/out
+evals/reports/*-mock.*

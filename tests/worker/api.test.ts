@@ -1,6 +1,6 @@
 import { SELF } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
-import { APP_ORIGIN, apiFetch, postJson, type ErrorEnvelope } from './helpers'
+import { APP_ORIGIN, apiFetch, postJson, uniqueIp, type ErrorEnvelope } from './helpers'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -29,10 +29,7 @@ describe('GET /api/config', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       turnstile_site_key: '1x00000000000000000000AA',
-      models: [
-        { id: 'anthropic/claude-sonnet-5.5', label: 'Claude Sonnet 5.5' },
-        { id: 'anthropic/claude-haiku-5.5', label: 'Claude Haiku 5.5' },
-      ],
+      models: [{ id: 'google/gemini-3.8-flash', label: 'Gemini 3.8 Flash' }],
       jev_available: false,
       limits: { session_daily_calls: 40, session_daily_usd: 0.75 },
     })
@@ -73,7 +70,11 @@ describe('CSRF checks', () => {
   it('rejects a POST without an Origin with 403', async () => {
     const response = await SELF.fetch(`${APP_ORIGIN}/api/health`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Sec-Fetch-Site': 'same-origin',
+        'CF-Connecting-IP': uniqueIp(),
+      },
       body: '{}',
     })
 

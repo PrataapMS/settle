@@ -106,7 +106,7 @@ Details and the threat model: [docs/10-security-and-privacy.md](docs/10-security
 | UI | shadcn/ui on Tailwind CSS, lucide icons, Lexend and JetBrains Mono (self-hosted) |
 | Data | IndexedDB via Dexie, Zustand for UI state, Zod for every boundary |
 | Server | Cloudflare Workers (static assets and `/api`), Durable Objects, Rate Limiting, Turnstile |
-| AI | OpenRouter (structured outputs), TypeSafe Jev for the turn check |
+| AI | OpenRouter (structured outputs); optional TypeSafe Jev turn check through OpenRouter |
 | Quality | Vitest, Testing Library, Cloudflare's Workers test pool, Playwright with axe, gitleaks, Dependabot |
 
 ## Getting started
@@ -144,9 +144,11 @@ Copy `.dev.vars.example` to `.dev.vars` and add a development OpenRouter key wit
 | `pnpm check:kit` | Reference engine selftest, golden fixture checks, hash vectors | now |
 | `pnpm dev:mock` | Dev server with fixture-driven mock models, no keys needed | now |
 | `pnpm lint` | ESLint (including the architecture import rules) and Prettier | now |
-| `pnpm test` | Unit, component and Worker security tests (golden and schema parity from P1) | now |
+| `pnpm test` | Unit, component, golden, schema parity and Worker security tests | now |
+| `pnpm test:golden` | Golden fixtures only: the engine replays each fixture and must match the reference engine | now |
 | `pnpm test:e2e` | Playwright end-to-end flows with axe and CSP checks | now |
-| `pnpm eval` | Router and scenario evals against live models (costs credits) | P6 |
+| `pnpm eval:router` | Router eval against the live router model (costs about a cent) | P4 |
+| `pnpm eval` | Router and scenario evals against live models (costs credits; `pnpm eval:scenarios` for scenarios only, `LLM_MODE=mock` for a free check) | P6 |
 
 ## Project structure
 
@@ -167,18 +169,18 @@ Start with [docs/README.md](docs/README.md) for a guided index.
 
 ## Roadmap
 
-Settle is built in phases, from the core engine up to a public release. The current focus is **P0: setup, security baseline and spikes**.
+Settle is built in phases, from the core engine up to a public release. The decision engine (P1), local storage (P2), the full app (P3) and live AI (P4) are done; the current focus is **P6: evals and polish**.
 
 | Phase | You get | Status |
 |---|---|---|
 | P0 | Project setup, security baseline, CI | 🚧 In progress |
-| P1 | The decision engine, exact and testable | Planned |
-| P2 | Your decisions saved locally, export and import, rewind | Planned |
-| P3 | The full app with a built-in demo model | Planned |
-| P4 | Real conversations with live AI models | Planned |
-| P5 | Faster, cheaper turn checks | Planned |
-| P6 | Scenario evals, offline PWA, polish | Planned |
-| P7 | Security review and **v1.0.0** | Planned |
+| P1 | The decision engine, exact and testable | ✅ Done |
+| P2 | Your decisions saved locally, export and import, rewind | ✅ Done |
+| P3 | The full app: conversation, decision panel, frame review | ✅ Done |
+| P4 | Real conversations with live AI models | ✅ Done |
+| P5 | Faster, cheaper turn checks | In progress |
+| P6 | Scenario evals, offline PWA, polish | 🚧 In progress |
+| P7 | Security review and **v1.0.0** | In progress |
 
 See [ROADMAP.md](ROADMAP.md) for the features in each phase, and the [issues](https://github.com/PrataapMS/settle/issues) for what's being worked on now.
 

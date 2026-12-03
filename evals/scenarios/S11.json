@@ -1,0 +1,38 @@
+{
+  "id": "S11",
+  "title": "Rewind, then a new fact",
+  "messages": [
+    "Help me decide between renting a house or buying a house?",
+    "Let's say renting is good, but purchasing is also possible as there is enough savings for it.",
+    "We'd stay at least 7 years; both our jobs are in Pune. Comparable 3BHK rent is ₹42,000 a month. The flat is ₹1.1 Cr; the bank quoted 8.5% for 20 years with 20% down. After down payment and closing we'd still have 8 months of expenses. Household gross income is ₹3.6 L a month.",
+    "/rewind v2",
+    "We'd stay at least 7 years; both our jobs are in Pune. Comparable 3BHK rent is ₹42,000 a month. The flat is ₹1.1 Cr; the bank quoted 8.5% for 20 years with 20% down. After down payment and closing we'd still have 8 months of expenses. Household gross income is ₹3.6 L a month."
+  ],
+  "expect": [
+    {
+      "after": 3,
+      "state_v": 3
+    },
+    {
+      "after": 4,
+      "outcome": "confirm_rewind",
+      "state_v": 4,
+      "cause": "rewind",
+      "base_v": 2,
+      "superseded": [
+        3
+      ]
+    },
+    {
+      "after": 5,
+      "route": "adds_evidence",
+      "applied": true,
+      "state_v": 5,
+      "cause": "decision",
+      "superseded": [
+        3
+      ],
+      "max_invariant_failures": 0
+    }
+  ]
+}

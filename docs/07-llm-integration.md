@@ -4,7 +4,7 @@
 
 | Job | Who | Called when |
 |---|---|---|
-| Turn check | Jev; fallback: small model via OpenRouter; `/commands` by rule | Every message |
+| Turn check | Small model via OpenRouter; Jev through OpenRouter when the user turns it on; `/commands` by rule | Every message |
 | Frame and decision turns | Reasoning model via OpenRouter | Applied routes only |
 | Meta answers | Templates; reasoning model only for free-form meta questions | Meta route |
 | Record guard (optional) | Jev | After each validated decision turn |
@@ -26,7 +26,7 @@ X-OpenRouter-Title: Settle                   (optional; X-Title also accepted)
 
 ```json
 {
-  "model": "anthropic/claude-sonnet-5.5",
+  "model": "google/gemini-3.8-flash",
   "messages": [
     {"role": "system", "content": "<shared-rules + turn prompt, placeholders filled>"},
     {"role": "user", "content": "<user's message, unchanged>"}
@@ -35,16 +35,17 @@ X-OpenRouter-Title: Settle                   (optional; X-Title also accepted)
     "type": "json_schema",
     "json_schema": {"name": "settle_decision_turn", "strict": true, "schema": { "...": "schemas/decision-turn-output.schema.json without $schema/title" }}
   },
-  "provider": {"require_parameters": true, "data_collection": "deny"},
-  "max_tokens": 6000,
-  "temperature": 0.3
+  "provider": {"require_parameters": true, "data_collection": "deny", "zdr": true},
+  "max_tokens": 8000
 }
 ```
 
 - `provider.require_parameters: true` sends the request only to providers that support every parameter you sent, including `response_format`. Without it, a provider that ignores the schema can be chosen silently.
 - Strict schema enforcement is native only on some providers; others treat the schema as a strong hint. Always validate with Zod.
-- Consider the `response-healing` plugin for non-streaming JSON (check the plugin syntax in OpenRouter's docs during spike S1).
-- Read `choices[0].message.content`, then `JSON.parse`, then Zod. Treat `finish_reason` `length` as a failure to retry with a higher `max_tokens`, and `content_filter` as a failure with no retry.
+- No `temperature`: some models list no endpoint that accepts it, and with `require_parameters` the request then finds no provider (404).
+- Models that reason spend part of `max_tokens` on reasoning, so frame and decision turns get 8000.
+- The `response-healing` plugin is not used: it repairs JSON syntax only, and the failures seen were valid JSON with the wrong shape.
+- Read `choices[0].message.content`, then `JSON.parse`, then Zod. Accept only `finish_reason: "stop"`: truncated output can still parse with trailing fields missing. Any other reason is a failed attempt that goes to the repair step; `content_filter` gets no repair.
 - Record `usage.prompt_tokens`, `usage.completion_tokens` and `usage.cost` in telemetry.
 - Parameters a model doesn't support are ignored, not rejected. That's another reason to keep `require_parameters` on.
 
@@ -56,12 +57,14 @@ v1 is non-streaming: one call returns the whole record, and the UI shows a progr
 
 | Condition | Action |
 |---|---|
-| Network error, 429, 5xx | Retry up to 2 times (1 s, then 3 s, with jitter). OpenRouter already falls back across providers on 5xx and rate limits. |
-| No response after 45 s | The Worker aborts with `AbortController` and answers 504; the browser offers Retry |
+| Network error, 408, 429, 5xx | Retry up to 2 times (1 s, then 3 s, with jitter); then 502 `upstream_unavailable`. OpenRouter already falls back across providers on 5xx and rate limits. |
+| No response after 90 s for a frame or decision turn call, 45 s for the router and meta (all attempts of one call together; a repair call gets its own deadline) | The Worker aborts the call and answers 504 `upstream_timeout`; the browser offers Retry |
 | 401 (bad key) or 402 (out of credits) | No retry; answer 503 `service_unavailable` and log `alert=upstream_auth`. The browser never sees the upstream message |
+| 400, 403, 404 (request refused: schema, parameters, moderation, no provider) | No retry; answer 502 `upstream_unavailable` and log `alert=upstream_rejected` |
+| A 200 whose body is not a chat completion | 502 `upstream_unavailable`, `alert=upstream_malformed` |
 | Invalid JSON, Zod failure or invariant failure | One repair call (`prompts/repair.md`), then give up as `failed` |
 
-Confirm the exact meaning of each error code against OpenRouter's error-handling docs during spike S1, and map them in `worker/llm/openrouter.ts`. Retries run in the Worker; each attempt is metered.
+`worker/llm/openrouter.ts` holds this mapping. Retries run in the Worker; each attempt is metered.
 
 ### Where calls run and where keys live
 
@@ -70,7 +73,6 @@ Every OpenRouter and Jev call is made by the Cloudflare Worker (`worker/llm/`). 
 | Secret | Where it lives | Who reads it |
 |---|---|---|
 | `OPENROUTER_API_KEY` | `wrangler secret put` per environment; `.dev.vars` locally | `worker/llm/openrouter.ts` only |
-| `JEV_API_KEY` | same | `worker/llm/router/jev.ts`, `guard.ts` |
 | `TURNSTILE_SECRET_KEY` | same | `worker/security/turnstile.ts` |
 | `SESSION_SECRET`, `SESSION_SECRET_PREVIOUS` | same (32 random bytes, base64) | `worker/security/session.ts` |
 | `IP_HASH_SECRET` | same | `worker/security/limits.ts`, `quota.ts` |
@@ -85,10 +87,10 @@ Every OpenRouter and Jev call is made by the Cloudflare Worker (`worker/llm/`). 
 The Worker adds to every request:
 
 ```json
-"provider": {"require_parameters": true, "data_collection": "deny"}
+"provider": {"require_parameters": true, "data_collection": "deny", "zdr": true}
 ```
 
-`data_collection: "deny"` restricts routing to providers that don't store or train on prompts. Spike S1 checks that the chosen models still have a provider under this rule, and whether `zdr: true` (zero data retention) is available for them; if it is, turn it on.
+`data_collection: "deny"` restricts routing to providers that don't store or train on prompts, and `zdr: true` to endpoints with zero data retention. The allowlisted models still have a provider under both.
 
 ### Models (server-side allowlist)
 
@@ -96,21 +98,21 @@ The Worker holds the allowlist in `wrangler.jsonc` `vars` (`MODEL_ALLOWLIST`). S
 
 | Setting | Default | Notes |
 |---|---|---|
-| Reasoning model | `anthropic/claude-sonnet-5.5` | Must list `response_format` / structured outputs on its OpenRouter page |
-| Router fallback model | a small, fast model, e.g. `anthropic/claude-haiku-5.5` | Check exact ids on openrouter.ai/models |
-| Temperature | 0.3 (reasoning), 0 (router) | Fixed in the Worker |
-| `max_tokens` | 6000 (frame and decision turns), 300 (router), 600 (meta) | Fixed in the Worker; also bounds cost per call |
+| Reasoning model | `google/gemini-3.8-flash` | Must accept the full frame-turn and decision-turn schemas as strict `json_schema`. Claude models refuse them ("compiled grammar is too large"), so they stay off the allowlist until the schemas are split |
+| Router fallback model | `google/gemini-3.1-flash-lite` | Fixed in the Worker (`worker/llm/router.ts`). Chosen by the router eval: 100% on `fixtures/router-cases.json`, p95 about 1.5 s, about $0.0002 per check (`evals/reports/router-eval.md`) |
+| Temperature | not sent | See Request |
+| `max_tokens` | 8000 (frame and decision turns), 300 (router), 3000 (meta: the default model reasons first, about 1,100 tokens before a 3-paragraph answer) | Fixed in the Worker; also bounds cost per call |
 
 Model and prompt versions are written into every log entry, so evals can compare them.
 
-## Jev (TypeSafe)
+## Jev (TypeSafe, through OpenRouter)
 
-Jev returns typed choices with calibrated probabilities instead of text, which fits the turn check, the record guard and the intuition check (`prompts/jev-questions.md`). It is in early access: the published latency was measured from the US West Coast, and pricing may be subsidised.
+Jev is served on OpenRouter as `typesafe/jev-router`: a model router that picks an underlying model and reasoning effort per request, at a variable price. Settle uses it only for the turn check, with the same router prompt (`prompts/router.md`) and strict schema (`schemas/route.schema.json`) as the fallback, and the same OpenRouter key and provider preferences (`data_collection: "deny"`, `zdr: true`). There is no separate Jev key or endpoint.
 
-- Put it behind the `Router` interface (`worker/llm/router/jev.ts`). Its config: endpoint (a var), key (a secret), timeout 1.5 s.
-- If it is disabled, times out or errors, call `ModelRouter` (OpenRouter with `prompts/router.md` and `schemas/route.schema.json`). The user never sees the difference, but `route.source` records it.
-- The Jev key is a Worker secret, like the OpenRouter key. Jev calls are metered and rate limited like model calls.
-- Spike S3 confirms the request and response shape against TypeSafe's docs before any code depends on it, and decides whether Jev ships in v1. Jev becomes the default turn check only if, measured from the Worker: accuracy on `fixtures/router-cases.json` is at least 90%, p95 latency is at most 600 ms, cost per check is below the fallback model's, and TypeSafe's terms allow server-side use for anonymous public users. Otherwise `ModelRouter` stays the default and Jev stays behind a flag.
+- The user turns it on in Settings ("Fast turn check (Jev)", off by default). The browser sends `jev: true` on `POST /api/route`; the Worker uses Jev only if the deployment allows it (`JEV_TURN_CHECK` var, and an OpenRouter key is set). `/api/config` reports this as `jev_available`.
+- One try within 5 s, with no retries. If it errors, times out or returns an unusable answer, the fallback model answers instead; `route.source` records which one did, and the costs of both calls are metered.
+- Router eval (`pnpm eval:router` with `ROUTER_EVAL_MODEL=typesafe/jev-router`, `evals/reports/router-eval.md`): 30 of 32 cases (94%), no unsafe applies, p50 1.8 s, p95 3.7 s, about $0.00016 per check. It meets the accuracy and cost bar but not the 600 ms latency target, so it stays opt-in and the fallback model stays the default.
+- The record guard and the intuition check (`prompts/jev-questions.md`) assumed a Jev API with typed choices and calibrated probabilities. OpenRouter's Jev returns text like any model, so both are deferred.
 
 ## Context sent per turn
 

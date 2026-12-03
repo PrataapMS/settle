@@ -15,9 +15,9 @@ Cloudflare Worker  "settle"
         jobs:     route · frame-turn · decision-turn · meta · intuition
         llm:      server-side prompts + schemas → OpenRouter / Jev → Zod + invariants → one repair
         meter:    commit actual usage.cost to QuotaDO (session, IP) and BudgetDO (global)
-   │  secrets: OPENROUTER_API_KEY, JEV_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
+   │  secrets: OPENROUTER_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
    ▼
-OpenRouter · TypeSafe Jev · Turnstile siteverify
+OpenRouter (models, and TypeSafe Jev) · Turnstile siteverify
 ```
 
 ## Stack
@@ -32,8 +32,8 @@ OpenRouter · TypeSafe Jev · Turnstile siteverify
 | Hosting and API | Cloudflare Workers with static assets, on `*.workers.dev` | One Worker serves the app and `/api`; free plan (`12-deployment-and-operations.md`) |
 | Dev server | Vite with `@cloudflare/vite-plugin` | Runs the Worker in `workerd` inside `pnpm dev`, so dev and production run the same code |
 | Abuse control | Turnstile, Workers Rate Limiting bindings, Durable Objects (`QuotaDO`, `BudgetDO`) | Public, anonymous v1; details in `10-security-and-privacy.md` |
-| Reasoning model | OpenRouter chat completions with `response_format: json_schema`, called by the Worker | Model chosen from a server-side allowlist; default `anthropic/claude-sonnet-5.5` |
-| Turn check | Jev (TypeSafe), fallback: small model via OpenRouter, both called by the Worker | Behind one `Router` interface; Jev only if spike S3 meets its bar |
+| Reasoning model | OpenRouter chat completions with `response_format: json_schema`, called by the Worker | Model chosen from a server-side allowlist; default `google/gemini-3.8-flash` |
+| Turn check | Small model via OpenRouter; Jev (TypeSafe's router model, also through OpenRouter) when the user opts in, falling back to the small model | `worker/llm/router.ts`; see 07, Jev |
 | Hashing | Web Crypto SHA-256 over canonical JSON (RFC 8785 style) | See `04-engine-rules.md` |
 | Tests | Vitest (unit, golden), Testing Library (components), `@cloudflare/vitest-pool-workers` (Worker, in `workerd`), Playwright (end to end) | |
 | PWA | vite-plugin-pwa | Precache app shell only, never `/api` |
@@ -49,6 +49,7 @@ src/                    the browser app
     frame/              validateFrame(), checkSyntax(), splitProposal(), applyProposal(), applyFrameEdit()
     log/                reducer: replay(log) -> states; canonical JSON; hashEntry()
     format/             toMarkdown(), toHtml(), toContractJson() for copy and export
+    starters/           starter frames for common decisions, by id (03-decision-frame.md)
   api/
     client.ts           typed fetch to /api/*: session bootstrap, error mapping, AbortController
     turnstile.ts        loads the Turnstile widget, gets a token for POST /api/session
@@ -108,11 +109,13 @@ All endpoints are `POST` with `Content-Type: application/json` unless noted, sam
 | `GET /api/config` | | Turnstile site key, model allowlist (ids and labels), `jev_available`, limits summary | none |
 | `POST /api/session` | `{turnstile_token}` | `Set-Cookie: __Host-settle_sid`; `{expires_at, usage}` | Turnstile siteverify |
 | `GET /api/usage` | | Turns and budget left today for this session | QuotaDO |
-| `POST /api/route` | `{text, ctx}` | `RouteResult` | Jev, else model router |
-| `POST /api/frame-turn` | `{text, model?}` | `FrameTurnOutput` (validated) or `failed` with prose | OpenRouter |
+| `POST /api/route` | `{text, ctx, jev?}` | `RouteResult` | Jev, else model router |
+| `POST /api/frame-turn` | `{text, model?, starter?}` | `FrameTurnOutput` (validated) or `failed` with prose | OpenRouter |
 | `POST /api/decision-turn` | `{text, frame, state, recent, route, model?}` | `DecisionTurnOutput` (validated), `guard_findings?`, or `failed` with prose | OpenRouter, Jev guard |
 | `POST /api/meta` | `{question, state}` | `{answer}` plain text | OpenRouter |
 | `POST /api/intuition` | `{frame, state}` | Jev choice and probabilities | Jev |
+
+`starter` is a starter frame id (`rent_or_buy`, `job_offer`, `major_purchase`, `tech_choice`); any other value is a 400. The Worker looks the frame up in `src/core/starters/` and adds it to the system message; the browser never sends frame JSON for a first turn.
 
 The gateway is not a model proxy. The browser cannot send a system prompt, a schema, a model id outside the allowlist, `max_tokens` or `temperature`; the Worker owns all of them. That keeps the endpoint from being useful as a free general-purpose model relay.
 
@@ -127,7 +130,7 @@ composer.send(text)
        A. No current decision (new thread):
             route = api.route(text, {noDecision: true})                // new_decision | too_vague
             too_vague  → UI-only reply: "Tell me what you're deciding between…"; nothing logged; done
-            new_decision → api.frameTurn(text)                         // Worker: prompt, OpenRouter, Zod, invariants, one repair
+            new_decision → api.frameTurn(text, starter?)               // Worker: prompt, OpenRouter, Zod, invariants, one repair
                            failed → UI-only error card with Retry; no decision row, nothing logged; done
                            → client re-validates with Zod (defence in depth)
                            → show the frame review dialog
@@ -200,7 +203,7 @@ The Worker answers every error with `{error: {code, message, retry_after_s?}}` a
 | Daily allowance used (session or IP) | 429 `quota_exhausted` | "You've used today's turns; resets at 00:00 UTC". Reading and export still work |
 | Global budget reached | 503 `budget_exhausted` | Banner: "Settle is resting until tomorrow". Composer disabled |
 | Upstream 429 / 5xx after Worker retries | 502 `upstream_unavailable` | Retry button on the pending turn |
-| Upstream timeout (45 s) | 504 `upstream_timeout` | Retry button |
+| Upstream timeout (90 s for frame and decision turns, 45 s for the router and meta) | 504 `upstream_timeout` | Retry button |
 | Schema or invariant failure after repair | 200 with `ok: false` | Reply prose in a muted card marked "Not applied: the analysis did not pass checks", with Retry; log `{kind:"failed", reason}` |
 | OpenRouter 401/402 (Settle's key) | 503 `service_unavailable` | Generic banner; the Worker logs an `alert=upstream_auth` line (`12-deployment-and-operations.md`) |
 | Jev unavailable | none | The Worker falls back to the model router silently; `source: "model"` |

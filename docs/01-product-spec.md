@@ -51,10 +51,10 @@ Midnight (default), Light, Dark, Paper; comfortable or compact density. Preferen
 
 | Area | Requirement |
 |---|---|
-| Latency | Turn check under 600 ms p95 on Jev, under 1.5 s on the fallback. First reasoning token or progress state under 1 s; full decision turn under 25 s p95. |
+| Latency | Turn check under 1.5 s p95 on the default model (Jev, opt-in, measured 3.7 s p95, falls back after 5 s). First reasoning token or progress state under 1 s; full decision turn under 25 s p95. |
 | Reliability | Zero invariant failures reach the UI. A failed turn leaves the previous state intact. |
 | Accessibility | WCAG 2.2 AA: keyboard reachable, visible focus, 4.5:1 text contrast in all four themes, no colour-only meaning, reduced motion respected. |
-| Privacy | No analytics by default. The browser talks only to the app's own origin (and Turnstile). The Worker forwards each turn to OpenRouter or TypeSafe and keeps no message text. |
+| Privacy | No analytics by default. The browser talks only to the app's own origin (and Turnstile). The Worker forwards each turn to OpenRouter and keeps no message text. |
 | Security | No API key in the browser. Public anonymous use is bounded by Turnstile sessions, rate limits and hard spend caps (`10-security-and-privacy.md`). |
 | Offline | Existing decisions open and export offline. Sending a message needs a connection. |
 | Storage | Works with 100 decisions of 30 turns each without noticeable slowdown. |

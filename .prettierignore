@@ -16,3 +16,4 @@ prompts
 evals
 plan
 *.md
+src/core/format/__snapshots__

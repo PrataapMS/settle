@@ -9,7 +9,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
 | Local, mock | (in Vite) | `localhost:5173` | `pnpm dev:mock` | none | n/a |
 | Local, live | (in Vite) | `localhost:5173` | `pnpm dev` | development key, $5 limit | $1 a day |
 | Staging | `settle-staging` | `settle-staging.<account>.workers.dev` | manually, by the maintainer (`pnpm build:staging && pnpm wrangler deploy`) | development key | $1 a day, $5 a month |
-| Production | `settle` | `settle.<account>.workers.dev` | major release tags `vX.0.0`, after approval | production key, monthly limit ≥ global monthly budget | $5 a day, $25 a month |
+| Production | `settle` | `settle.<account>.workers.dev` | major release tags `vX.0.0`, after approval | production key, $20 monthly limit | $0.65 a day, $20 a month |
 
 - Each environment has its own Turnstile widget (hostname bound) and its own secrets.
 - `preview_urls: false` on both Workers: preview URLs would expose unreviewed code with real keys.
@@ -31,8 +31,8 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
   "vars": {
     "ENVIRONMENT": "production",
     "TURNSTILE_SITE_KEY": "<public site key>",
-    "MODEL_ALLOWLIST": "anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5",
-    "LIMITS": "{\"session_daily_usd\":0.75,\"ip_daily_usd\":2,\"global_daily_usd\":5,\"global_monthly_usd\":25}"
+    "MODEL_ALLOWLIST": "google/gemini-3.8-flash",
+    "LIMITS": "{\"session_daily_calls\":5,\"session_daily_aux_calls\":25,\"session_daily_usd\":0.25,\"ip_daily_usd\":2,\"global_daily_usd\":0.65,\"global_monthly_usd\":20}"
   },
   "durable_objects": { "bindings": [ { "name": "QUOTA", "class_name": "QuotaDO" }, { "name": "BUDGET", "class_name": "BudgetDO" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": ["QuotaDO", "BudgetDO"] } ],
@@ -55,7 +55,7 @@ Set once per environment, never echoed, never committed:
 ```sh
 pnpm wrangler secret put OPENROUTER_API_KEY            # production
 pnpm wrangler secret put OPENROUTER_API_KEY --env staging
-# likewise: JEV_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
+# likewise: TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
 openssl rand -base64 32                                # value for SESSION_SECRET and IP_HASH_SECRET
 ```
 
@@ -94,7 +94,10 @@ Locally, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is 
 | Rate Limiting bindings | Included | |
 | Turnstile | Free | One challenge per session per day |
 
-Model spend is the only real cost, and it is capped by the budgets above and the OpenRouter credit limit.
+Model spend is the only real cost. Production spend for all users together must never exceed $20 a month:
+
+- The Worker stops at $0.65 a day ($20 spread over a month) and $20 a month, and allows each session 5 decision turns, 25 route, meta and intuition calls and $0.25 a day.
+- The production OpenRouter key has a $20 monthly credit limit. Worker meters can undercount (a reservation that expires before it settles is never billed to the meter), so the key limit is the hard stop.
 
 ## Monitoring and alerts (v1)
 
@@ -106,7 +109,7 @@ Model spend is the only real cost, and it is capped by the budgets above and the
 
 | Situation | Do this |
 |---|---|
-| A key may have leaked | Revoke it in OpenRouter (or TypeSafe), create a new one, `wrangler secret put` it, redeploy, check spend for the period |
+| A key may have leaked | Revoke it in OpenRouter, create a new one, `wrangler secret put` it, redeploy, check spend for the period |
 | Budget hit early | Check logs for one IP hash or session prefix dominating; lower the per-IP or per-session limits in `vars`; deploy |
 | Bot wave | Rotate `SESSION_SECRET` (and clear `SESSION_SECRET_PREVIOUS`) to end every session; raise the Turnstile widget to "managed" mode; lower limits |
 | OpenRouter down | The app shows `upstream_unavailable`; nothing to do unless it lasts; reading and export still work |

@@ -1,0 +1,516 @@
+{
+  "format": "settle-contract",
+  "version": 1,
+  "decision_id": "dec_rent_or_buy",
+  "title": "Rent or buy a house",
+  "v": 3,
+  "cause": "decision",
+  "base_v": null,
+  "updated_at": "2026-10-30T11:05:00+05:30",
+  "frame_version": 2,
+  "record": {
+    "action_bounds": [
+      {
+        "action": "Rent and invest the difference unless the growth or ownership-value case clears the gap.",
+        "level": "recommend"
+      },
+      {
+        "action": "Re-run the 7-year comparison at 3%, 4% and 5% yearly growth.",
+        "level": "simulate"
+      },
+      {
+        "action": "Prepare a purchase-readiness checklist: legal title, possession date, registration costs.",
+        "level": "prepare"
+      },
+      {
+        "action": "Make an offer on the flat.",
+        "level": "request_warrant"
+      }
+    ],
+    "adversarial": {
+      "exploit_surface": "Developers and brokers will supply optimistic appreciation figures. Treat any growth number without a source as a sales input, not evidence.",
+      "risk": "Passing the gates can feel like permission. The risk now is anchoring on ‘we can afford it’ and skipping the growth assumption the whole buy case rests on."
+    },
+    "blocking_unknowns": [
+      "Expected price growth for the area",
+      "Personal value of ownership per month",
+      "Exact maintenance and property-tax figures"
+    ],
+    "claim": "Buying is now safe on all three protective gates, but at a price-to-rent ratio near 22 it costs roughly ₹43,000 a month more than renting in unrecoverable terms. It pays off only with about 4% yearly price growth or a high personal value on owning.",
+    "coherence": {
+      "level": "high",
+      "reason": "Gates passing and the matrix still favouring rent are consistent: the gates test safety, the matrix tests value."
+    },
+    "direction": "Lean rent and invest the difference. Switch to buy only if you can justify 4%+ yearly price growth, or you value owning above about ₹40k a month.",
+    "evidence": {
+      "inferred": "Stamp duty and registration about 7%; 7% yearly return forgone on about ₹30 L; running costs about ₹6k a month.",
+      "observed": "7-year stay; ₹42k comparable rent; ₹1.1 Cr price; 8.5% over 20 years with 20% down; 8 months of reserve; ₹3.6 L gross monthly income."
+    },
+    "falsifiability": {
+      "assumptions": [
+        "Stamp duty and registration total about 7% of the price.",
+        "The down payment would otherwise earn about 7% a year.",
+        "Running costs are about ₹6,000 a month.",
+        "Both incomes continue for the 7-year stay."
+      ],
+      "break_conditions": [
+        {
+          "effect": "flips_decision",
+          "event": "Ten-year price data for this micro-market shows sustained growth above 5% a year.",
+          "option_id": "buy"
+        },
+        {
+          "effect": "reduces_confidence",
+          "event": "Rent for comparable flats is rising faster than 8% a year.",
+          "option_id": null
+        },
+        {
+          "effect": "favours_option",
+          "event": "A job change makes the 7-year stay uncertain.",
+          "option_id": "rent"
+        }
+      ],
+      "what_would_change_this": "A sourced price-growth figure for the micro-market; your own monthly value on owning."
+    },
+    "flourishing": {
+      "agency_rebalance": "This is now a values decision on top of a safe financial floor.",
+      "direction": "Choose with the trade-off in view: buying costs more, and you decide whether that buys something you value.",
+      "leverage": "The growth assumption carries the buy case; make it explicit and sourced.",
+      "stability": "Either path keeps 6+ months of reserve; neither choice is fragile.",
+      "trajectory_shift": "From ‘can we?’ to ‘is owning worth about ₹40k a month to us?’"
+    },
+    "forward_disclosure": {
+      "gap_category": "evidence",
+      "note": "A sourced yearly price-growth figure for this micro-market."
+    },
+    "frame_proposal": {
+      "add_gates": [
+        {
+          "depends_on": [
+            "purchase_price",
+            "comparable_rent"
+          ],
+          "id": "g_ptr",
+          "label": "Price-to-rent",
+          "op": "<=",
+          "protective": false,
+          "subject": "price_to_rent",
+          "threshold": 20,
+          "threshold_text": "20 or below favours buying"
+        }
+      ],
+      "add_inputs": [
+        {
+          "id": "expected_growth_pct",
+          "label": "Expected price growth",
+          "required": true,
+          "type": "number",
+          "unit": "% a year"
+        }
+      ],
+      "add_metrics": [
+        {
+          "expr": "purchase_price / (comparable_rent * 12)",
+          "id": "price_to_rent",
+          "label": "Price-to-rent ratio",
+          "unit": "years of rent"
+        }
+      ],
+      "change_weights": [],
+      "reason": "Price growth and the price-to-rent ratio now decide the value question, so both should be tracked."
+    },
+    "inputs": [
+      {
+        "id": "stay_years",
+        "note": "Both jobs are in Pune.",
+        "source": "user",
+        "value": 7
+      },
+      {
+        "id": "comparable_rent",
+        "note": "Comparable 3BHK.",
+        "source": "user",
+        "value": 42000
+      },
+      {
+        "id": "purchase_price",
+        "note": "₹1.1 Cr.",
+        "source": "user",
+        "value": 11000000
+      },
+      {
+        "id": "down_payment_pct",
+        "note": "",
+        "source": "user",
+        "value": 20
+      },
+      {
+        "id": "loan_rate_pct",
+        "note": "Bank quote.",
+        "source": "user",
+        "value": 8.5
+      },
+      {
+        "id": "loan_years",
+        "note": "",
+        "source": "user",
+        "value": 20
+      },
+      {
+        "id": "reserve_after_close_months",
+        "note": "",
+        "source": "user",
+        "value": 8
+      },
+      {
+        "id": "gross_income_month",
+        "note": "₹3.6 L a month, household.",
+        "source": "user",
+        "value": 360000
+      },
+      {
+        "id": "running_costs_month",
+        "note": "Estimate for maintenance, property tax and insurance; confirm with bills.",
+        "source": "assumed",
+        "value": 6000
+      }
+    ],
+    "key_variables": [
+      "Expected yearly price growth",
+      "Monthly value you place on owning",
+      "Return available on the down payment if invested",
+      "Rent growth over 7 years"
+    ],
+    "matrix": [
+      {
+        "basis": "7-year stay stated; clears the 5-year recovery horizon.",
+        "criterion_id": "horizon_fit",
+        "scores": [
+          {
+            "assumed": false,
+            "option_id": "rent",
+            "score": 4
+          },
+          {
+            "assumed": false,
+            "option_id": "buy",
+            "score": 4
+          }
+        ]
+      },
+      {
+        "basis": "Rent ₹42k against roughly ₹85k a month of unrecoverable ownership cost.",
+        "criterion_id": "monthly_cost",
+        "scores": [
+          {
+            "assumed": false,
+            "option_id": "rent",
+            "score": 4
+          },
+          {
+            "assumed": false,
+            "option_id": "buy",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "basis": "8 months of expenses remain after closing.",
+        "criterion_id": "liquidity",
+        "scores": [
+          {
+            "assumed": false,
+            "option_id": "rent",
+            "score": 5
+          },
+          {
+            "assumed": false,
+            "option_id": "buy",
+            "score": 4
+          }
+        ]
+      },
+      {
+        "basis": "Unchanged.",
+        "criterion_id": "flexibility",
+        "scores": [
+          {
+            "assumed": false,
+            "option_id": "rent",
+            "score": 5
+          },
+          {
+            "assumed": false,
+            "option_id": "buy",
+            "score": 2
+          }
+        ]
+      },
+      {
+        "basis": "Unchanged.",
+        "criterion_id": "equity_control",
+        "scores": [
+          {
+            "assumed": false,
+            "option_id": "rent",
+            "score": 2
+          },
+          {
+            "assumed": false,
+            "option_id": "buy",
+            "score": 5
+          }
+        ]
+      }
+    ],
+    "needs_answers": [
+      "What yearly price growth do you expect for this micro-market, and what is it based on?",
+      "What is owning worth to you each month: freedom to renovate, no landlord risk, stability for family?",
+      "Is the ₹6,000 running-cost figure from society and municipal bills, or an estimate?"
+    ],
+    "next_72h": [
+      "Find 10-year price history for the micro-market from registration records or two independent sources.",
+      "Write down a monthly value for owning before looking at the growth figure.",
+      "Confirm maintenance, property tax and insurance with the society and municipal bills.",
+      "Re-run the 7-year comparison with rent growing 5% a year."
+    ],
+    "prediction": {
+      "check_after_hours": 72,
+      "text": "Ten-year registration data for this micro-market will show yearly growth below the figure brokers quote."
+    },
+    "reality": {
+      "dependencies": "Buying depends on legal clearance, possession date and registration. Renting depends on landlord renewals every 11 months.",
+      "executable_under_constraints": true,
+      "resists": "Buying resists through about ₹30 L of entry cost that is sunk on day one. Renting resists through rent increases and less control over the home.",
+      "resources": "Both paths are affordable; the reserve survives either choice."
+    },
+    "reply": "Update: buying now passes all three protective gates, but passing the gates makes it safe, not cheaper. A ₹88 L loan at 8.5% over 20 years is an EMI of about ₹76,400. With maintenance, property tax and insurance (roughly ₹6,000), the all-in cost is about ₹82,400 a month: 23% of gross income, well inside the 35% gate. Eight months of reserve clears the 6-month gate, and 7 years clears the stay gate.\n\nThe economics still lean rent. Early on, about ₹62,000 a month of the EMI is interest. Add running costs and the return you give up on roughly ₹30 L of down payment, stamp duty and registration, and ownership's unrecoverable cost is around ₹85,000 a month against ₹42,000 rent. A price-to-rent ratio near 22 is on the expensive side. Buying wins only if the flat appreciates roughly 3.5 to 4.5% a year over 7 years, or if owning is worth that gap to you.\n\nNext: decide what price growth you believe for this micro-market and why, and put a monthly value on owning. If either clears the gap, buying is a reasonable choice rather than a gamble.",
+    "risk": {
+      "failure_mode": "Buying on an unsourced growth assumption: if prices grow under 3% a year, ownership costs about ₹4 to 5 L a year more than renting for the whole stay.",
+      "irreversibility_window": "recoverable_with_cost"
+    },
+    "scores": {
+      "confidence": 74,
+      "risk": 44
+    },
+    "sensitivity": "Buy overtakes rent if expected price growth is above about 4% a year, or if you value owning at more than about ₹40k a month.",
+    "stakes_register": "personal-financial-high",
+    "status": "ready",
+    "suggested_followups": [
+      "Prices here grew about 6% a year over the last decade.",
+      "Owning is worth about ₹20,000 a month to us."
+    ],
+    "summary": "Protective gates pass. Buying is safe but dearer; expected price growth decides it.",
+    "verdict": "Buying is safe on every protective gate; renting is still about ₹43k a month cheaper"
+  },
+  "computed": {
+    "metrics": {
+      "loan_principal": 8800000,
+      "emi": 76368.4445,
+      "all_in_monthly": 82368.4445,
+      "all_in_ratio": 0.2288,
+      "price_to_rent": 21.8254
+    },
+    "gates": [
+      {
+        "id": "g_stay",
+        "label": "Stay horizon",
+        "subject": "stay_years",
+        "op": ">=",
+        "threshold": 5,
+        "threshold_text": "At least 5 years in the area",
+        "protective": true,
+        "value": 7,
+        "status": "pass",
+        "is_new": false
+      },
+      {
+        "id": "g_afford",
+        "label": "Affordability",
+        "subject": "all_in_ratio",
+        "op": "<=",
+        "threshold": 0.35,
+        "threshold_text": "All-in cost at most 35% of gross monthly income",
+        "protective": true,
+        "value": 0.2288,
+        "status": "pass",
+        "is_new": false
+      },
+      {
+        "id": "g_reserve",
+        "label": "Post-close reserve",
+        "subject": "reserve_after_close_months",
+        "op": ">=",
+        "threshold": 6,
+        "threshold_text": "6+ months of essential expenses in cash",
+        "protective": true,
+        "value": 8,
+        "status": "pass",
+        "is_new": false
+      },
+      {
+        "id": "g_ptr",
+        "label": "Price-to-rent",
+        "subject": "price_to_rent",
+        "op": "<=",
+        "threshold": 20,
+        "threshold_text": "20 or below favours buying",
+        "protective": false,
+        "value": 21.8254,
+        "status": "fail",
+        "is_new": true
+      }
+    ],
+    "totals": {
+      "rent": 81,
+      "buy": 67
+    },
+    "evidence": {
+      "known": 9,
+      "required": 10,
+      "strength": 0.72
+    },
+    "ceiling": "prepare",
+    "action_bounds": [
+      {
+        "level": "recommend",
+        "action": "Rent and invest the difference unless the growth or ownership-value case clears the gap.",
+        "status": "within"
+      },
+      {
+        "level": "simulate",
+        "action": "Re-run the 7-year comparison at 3%, 4% and 5% yearly growth.",
+        "status": "within"
+      },
+      {
+        "level": "prepare",
+        "action": "Prepare a purchase-readiness checklist: legal title, possession date, registration costs.",
+        "status": "within"
+      },
+      {
+        "level": "request_warrant",
+        "action": "Make an offer on the flat.",
+        "status": "needs_user"
+      }
+    ],
+    "system_confidence": "evolving",
+    "deltas": {
+      "confidence": 26,
+      "risk": -18,
+      "evidence_strength": 0.63,
+      "totals": {
+        "rent": 5,
+        "buy": 9
+      },
+      "gates_passed": 3,
+      "ceiling_steps": 2,
+      "criteria_changed": [
+        "horizon_fit",
+        "monthly_cost",
+        "liquidity"
+      ],
+      "gates_changed": [
+        "g_stay",
+        "g_afford",
+        "g_reserve",
+        "g_ptr"
+      ]
+    },
+    "belief": {
+      "text": "Buying is now safe on all three protective gates, but at a price-to-rent ratio near 22 it costs roughly ₹43,000 a month more than renting in unrecoverable terms. It pays off only with about 4% yearly price growth or a high personal value on owning.",
+      "since_v": 3,
+      "history": [
+        {
+          "v": 1,
+          "text": "With the current information, renting is the safer default until the buying case clears affordability, time-horizon and liquidity gates."
+        },
+        {
+          "v": 2,
+          "text": "Having enough savings makes purchasing possible, but renting remains the safer default until the buy case clears time-horizon, all-in monthly cost and post-close liquidity tests."
+        }
+      ]
+    },
+    "predictions": [
+      {
+        "id": "p1",
+        "made_in": 1,
+        "text": "If you look at listings before setting the reserve rule, the first home you like will pull the budget above the 35% gate.",
+        "check_at": "2026-11-02T04:42:00Z",
+        "status": "open"
+      },
+      {
+        "id": "p2",
+        "made_in": 2,
+        "text": "Once the lender estimate arrives, cash left after stamp duty and registration will be noticeably lower than expected, because those costs are usually left out of the savings figure.",
+        "check_at": "2026-11-02T05:01:00Z",
+        "status": "open"
+      },
+      {
+        "id": "p3",
+        "made_in": 3,
+        "text": "Ten-year registration data for this micro-market will show yearly growth below the figure brokers quote.",
+        "check_at": "2026-11-02T05:35:00Z",
+        "status": "open"
+      }
+    ],
+    "calibration": {
+      "resolved": 0,
+      "held": 0,
+      "missed": 0,
+      "graded_by": "none"
+    },
+    "invariants": [
+      {
+        "id": "weights_sum_100",
+        "ok": true,
+        "detail": "weights sum to 100"
+      },
+      {
+        "id": "scores_in_range",
+        "ok": true,
+        "detail": "every score is an integer from 1 to 5"
+      },
+      {
+        "id": "matrix_complete",
+        "ok": true,
+        "detail": "every criterion scored once for every option"
+      },
+      {
+        "id": "inputs_in_frame",
+        "ok": true,
+        "detail": "all inputs are defined in the frame"
+      },
+      {
+        "id": "input_types_match",
+        "ok": true,
+        "detail": "every input value matches its type"
+      },
+      {
+        "id": "option_refs_valid",
+        "ok": true,
+        "detail": "break conditions reference real options where needed"
+      },
+      {
+        "id": "scores_0_100",
+        "ok": true,
+        "detail": "confidence and risk are integers from 0 to 100"
+      },
+      {
+        "id": "no_truncated_text",
+        "ok": true,
+        "detail": "reply, claim, summary and direction end cleanly"
+      },
+      {
+        "id": "frame_valid",
+        "ok": true,
+        "detail": "frame is valid"
+      },
+      {
+        "id": "proposal_valid",
+        "ok": true,
+        "detail": "any pending proposal would leave a valid frame"
+      }
+    ]
+  },
+  "log_head": "1993e2eadfefa0832997b1cd2108c780a9ffe8e7d51f7650b01694338c00ceed"
+}

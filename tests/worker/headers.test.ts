@@ -12,7 +12,7 @@ function expectSecurityHeaders(response: Response): void {
 describe('security headers', () => {
   it('match docs/10 exactly', () => {
     expect(SECURITY_HEADERS['Content-Security-Policy']).toBe(
-      "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'; upgrade-insecure-requests",
+      "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types settle-sw; upgrade-insecure-requests",
     )
     expect(Object.keys(SECURITY_HEADERS)).toHaveLength(8)
   })

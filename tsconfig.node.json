@@ -25,6 +25,8 @@
     "vitest.config.ts",
     "playwright.config.ts",
     "e2e",
-    "tests/worker/build-assets.ts"
+    "tests/worker/build-assets.ts",
+    "tools/licence-notices.ts",
+    "spikes"
   ]
 }

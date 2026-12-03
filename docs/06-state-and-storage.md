@@ -22,7 +22,7 @@ type LogEntry = {
   user_text?: string;
   route?: { route: Route; confidence: number; source: 'jev' | 'model' | 'rule' | 'user' };  // 'user' = "apply it anyway" or the low-confidence prompt; the router's `reason` is not logged
   override_of?: number;        // seq of the clarify entry the user overrode
-  model?: string;              // e.g. 'anthropic/claude-sonnet-5.5'
+  model?: string;              // e.g. 'google/gemini-3.8-flash'
   prompt_version?: string;     // every prompt assembled, joined with '+', e.g. 'shared-rules@1+decision-turn@1'
   output?: FrameTurnOutput | DecisionTurnOutput;   // after the record guard removed any off-topic items
   guard_findings?: { path: string; text: string; probability: number }[];   // decision, if the guard ran
@@ -34,7 +34,7 @@ type LogEntry = {
 };
 ```
 
-Keep raw model responses out of the log. Store the validated `output` only, plus token usage and latency in a separate `telemetry` table if you want them. Telemetry is local and is not exported unless the user ticks "Include diagnostics".
+Keep raw model responses out of the log. Store the validated `output` only. Each model call (route, frame turn, decision turn, meta answer) adds a row to the separate `telemetry` table: call, model, prompt and completion tokens, cost and latency, timed with the injected clock. The first route and frame-turn rows are held until the frame is accepted, so a message that starts no decision leaves none. Telemetry is local, is deleted with its decision, and is not exported unless the user ticks "Include diagnostics" (not offered yet, so it is never exported).
 
 ## State
 
@@ -50,9 +50,9 @@ What the model receives each turn (`{{STATE_JSON}}`): the state minus `invariant
 db.version(1).stores({
   decisions: 'id, updated_at, title',          // { id, title, created_at, updated_at, state (cache), archived }
   log: '[decision_id+seq], decision_id, kind',  // LogEntry
-  ui: 'key',                                    // { key: 'settings', theme, density, follow_latest, open_sections, model, jev_enabled, ... }
+  ui: 'key',                                    // { key: 'settings', value: { theme, density, follow_latest, open_sections, split, model, jev_enabled } }
   telemetry: '++id, decision_id, at',           // optional diagnostics
-  checks: '[decision_id+v+i]'                   // next-72h checklist ticks (UI-only, not part of the decision log)
+  checks: '[decision_id+v+i], decision_id'       // next-72h checklist ticks (UI-only, not part of the decision log)
 });
 ```
 

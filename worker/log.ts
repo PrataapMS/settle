@@ -6,10 +6,24 @@ export interface RequestLogLine {
   endpoint: string
   status: number
   latency_ms: number
+  session_prefix?: string
   error_code?: string
   error_name?: string
   error_detail?: string
-  alert?: 'misconfigured' | 'internal_error'
+  model?: string
+  upstream_status?: number
+  prompt_tokens?: number
+  completion_tokens?: number
+  cost_usd?: number
+  turn_outcome?: 'ok' | 'repaired' | 'failed'
+  router_source?: 'jev' | 'model'
+  alert?:
+    | 'misconfigured'
+    | 'internal_error'
+    | 'settle_failed'
+    | 'upstream_auth'
+    | 'upstream_rejected'
+    | 'upstream_malformed'
 }
 
 export function logRequest(line: RequestLogLine): void {

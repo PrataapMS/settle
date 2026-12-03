@@ -1,16 +1,9 @@
+import type { ApiErrorCode } from '@/core/schema/api'
 import { SECURITY_HEADERS } from './security/headers'
 
 export const REQUEST_ID_HEADER = 'X-Request-Id'
 
-export type ErrorCode =
-  | 'invalid_json'
-  | 'forbidden'
-  | 'not_found'
-  | 'method_not_allowed'
-  | 'too_large'
-  | 'unsupported_media_type'
-  | 'internal_error'
-  | 'service_unavailable'
+export type ErrorCode = ApiErrorCode
 
 interface ApiErrorOptions {
   retryAfterS?: number

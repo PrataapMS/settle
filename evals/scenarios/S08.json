@@ -1,0 +1,39 @@
+{
+  "id": "S08",
+  "title": "A different decision: a job offer",
+  "messages": [
+    "Should I accept a job offer with 30% more pay but a 2-hour commute?",
+    "My current salary is ₹18 lakh a year and the offer is ₹23.4 lakh.",
+    "Today my commute is 30 minutes each way; the new office is about an hour each way.",
+    "The new company is a Series B startup with 18 months of runway; my current employer is stable."
+  ],
+  "expect": [
+    {
+      "after": 1,
+      "route": "new_decision",
+      "applied": true,
+      "state_v": 1,
+      "min_gates": 2
+    },
+    {
+      "after": 2,
+      "route": "adds_evidence",
+      "applied": true,
+      "state_v": 2
+    },
+    {
+      "after": 3,
+      "route": "adds_evidence",
+      "applied": true,
+      "state_v": 3
+    },
+    {
+      "after": 4,
+      "route": "adds_evidence",
+      "applied": true,
+      "state_v": 4,
+      "min_gates": 2,
+      "max_invariant_failures": 0
+    }
+  ]
+}

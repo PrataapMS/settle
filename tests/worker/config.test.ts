@@ -1,8 +1,6 @@
-import { env } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import wranglerConfig from '../../wrangler.jsonc?raw'
-import worker from '../../worker/index'
-import { APP_ORIGIN, IncomingRequest } from './helpers'
+import { invoke } from './helpers'
 
 const SECRET_NAMES = [
   'OPENROUTER_API_KEY',
@@ -14,10 +12,7 @@ const SECRET_NAMES = [
 ]
 
 function getConfig(overrides: Partial<Env>): Promise<Response> {
-  const request = new IncomingRequest(`${APP_ORIGIN}/api/config`, {
-    headers: { 'Sec-Fetch-Site': 'same-origin' },
-  })
-  return worker.fetch(request, { ...env, ...overrides })
+  return invoke('/api/config', { env: overrides })
 }
 
 afterEach(() => {
@@ -30,6 +25,19 @@ describe('Worker configuration', () => {
       expect(wranglerConfig).not.toContain(name)
     }
   })
+
+  it.each([
+    [true, 'sk-or-test-key-0000', true],
+    [true, '', false],
+    [false, 'sk-or-test-key-0000', false],
+  ])(
+    'offers Jev when JEV_TURN_CHECK is %s and the OpenRouter key is "%s": %s',
+    async (enabled, key, available) => {
+      const response = await getConfig({ JEV_TURN_CHECK: enabled, OPENROUTER_API_KEY: key })
+
+      expect(await response.json()).toMatchObject({ jev_available: available })
+    },
+  )
 
   it('allows mock mode in development', async () => {
     const response = await getConfig({ LLM_MODE: 'mock' })
@@ -54,6 +62,30 @@ describe('Worker configuration', () => {
     const model = { id: 'anthropic/claude-sonnet-5.5', label: 'Claude Sonnet 5.5' }
 
     const response = await getConfig({ MODEL_ALLOWLIST: [model, model] })
+
+    expect(response.status).toBe(503)
+  })
+
+  it.each(['production', 'staging'])(
+    'refuses to run in %s without its secrets',
+    async (environment) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+      const response = await getConfig({
+        ENVIRONMENT: environment,
+        SESSION_SECRET: '',
+        IP_HASH_SECRET: '',
+        TURNSTILE_SECRET_KEY: '',
+      })
+
+      expect(response.status).toBe(503)
+    },
+  )
+
+  it('refuses a short session secret', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    const response = await getConfig({ SESSION_SECRET: 'too-short' })
 
     expect(response.status).toBe(503)
   })

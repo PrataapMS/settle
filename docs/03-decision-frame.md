@@ -82,6 +82,23 @@ functions  := pmt(rate_pct, years, principal) | min(a, b) | max(a, b)
 
 Adding or removing an option or a criterion after the first turn. It changes what has to be scored and needs a schema extension (`add_options`, `add_criteria`, `remove_*` with full re-scoring). In v1, the panel ⋯ menu offers "Start a new decision from this one", which seeds a new frame-turn message with the current options and facts. Tracked as a follow-up.
 
-## Starter frames (v1.1)
+## Starter frames (v1.0)
 
-Ship 3 to 5 frames as JSON in `src/core/frame/starters/` (rent or buy, job offer, major purchase, technology choice). When a new decision matches one, the frame-turn prompt receives it as a suggestion ("Start from this frame and adapt it"). This makes common decisions consistent and cheaper.
+Four frames for common decisions live in `src/core/starters/`, one file each, in the same shape the frame-turn model writes (money in `money` units until the user names a currency, loans modelled as the frame-turn prompt asks):
+
+| Id | Label | Options | Criteria (weight) |
+|---|---|---|---|
+| `rent_or_buy` | Rent or buy | Rent, Buy | Fit with time horizon (25), All-in monthly cost (25), Liquidity after commitment (20), Flexibility to move (15), Equity and control (15) |
+| `job_offer` | Job offer | Stay in the current job, Accept the offer | Total pay and benefits (25), Growth and learning (25), Stability and security (20), Team, manager and work fit (15), Commute and work-life balance (15) |
+| `major_purchase` | Major purchase | Buy now, Wait and save | Fits the budget (30), How much it is needed now (25), Value for money (20), Running and upkeep costs (15), Resale and flexibility (10) |
+| `tech_choice` | Technology choice | Option A, Option B | Fit with requirements (30), Total cost of ownership (20), Team skills and learning curve (20), Maturity and support (15), Lock-in and exit cost (15) |
+
+Each one parses as a frame, passes `validateFrame` and the first-turn invariants, and replays (unit tests in `src/core/starters/`).
+
+How they are used:
+
+1. In the empty state the user can pick one ("Start from a common decision", `08-ui-spec.md`). The pick is cleared once the first message's frame turn starts, or when the user clears it.
+2. The browser sends only the id with the first message (`POST /api/frame-turn` with `starter`). The Worker looks the frame up and adds it to the frame-turn system message as a suggestion: start from it and adapt it to the user's message (rename the options to the real ones, keep only the criteria, inputs, metrics and gates that fit, add what the message needs, weights still summing to 100), or ignore it if the message is about something else.
+3. The model still writes the frame, and it is validated and reviewed like any other first frame. Nothing about the starter is written to the decision log.
+
+This makes common decisions consistent and cheaper to frame.
