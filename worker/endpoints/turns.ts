@@ -58,7 +58,7 @@ export const postFrameTurn = withGuards('frame_turn', async ({ body, config, log
     { config, logLine },
     {
       model: chooseModel(config, request.model),
-      assembled: frameTurnMessages(request.text, nowMs),
+      assembled: frameTurnMessages(request.text, nowMs, request.starter),
       schema: FRAME_TURN_SCHEMA,
       output: FrameTurnOutput,
       check: (output) => turnProblems(output.frame, null, output.record),

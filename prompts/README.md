@@ -20,6 +20,7 @@ System message = `shared-rules.md` + the turn prompt, with placeholders replaced
 |---|---|
 | `{{TODAY}}` | Local date, e.g. `30 October 2026` |
 | `{{FRAME_JSON}}` | Current frame (decision turns only) |
+| `{{STARTER_FRAME}}` | The starter frame the user picked (frame turn only; see below) |
 | `{{STATE_JSON}}` | Current state without `invariants`, `matrix[].basis` and `frame` (the frame is sent separately as `{{FRAME_JSON}}`), matching `docs/06` |
 | `{{RECENT_TURNS}}` | The last 2 decision turns as `User:` / `Settle:` pairs (reply text only) |
 | `{{ROUTE}}` | The turn check's route for this message |
@@ -28,6 +29,8 @@ System message = `shared-rules.md` + the turn prompt, with placeholders replaced
 | `{{ERRORS}}` | Repair prompt: one bullet per failed check, with its JSON path |
 | `{{V}}` | Meta template: the current version number |
 | `{{option}}` | Intuition check note: the option label Jev leans towards |
+
+`frame-turn.md` has three parts split by `---` rules: the prompt, the starter section and the closing line. The starter section, with `{{STARTER_FRAME}}`, is sent only when the user started from a starter frame (`starter` in the request; the Worker looks the frame up in `src/core/starters/`). Without one the prompt is the first and last parts.
 
 `prompt_version` in each log entry records every prompt that was assembled, joined with `+`, for example `shared-rules@1+decision-turn@1`. A change to `shared-rules` is then visible in evals.
 

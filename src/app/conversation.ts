@@ -3,6 +3,7 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import type { Gateway } from '@/api/client'
 import type { FrameEditChanges, LoggedRoute, PredictionStatus } from '@/core/schema'
+import type { StarterId } from '@/core/starters'
 import { localIso } from '@/lib/time'
 import type { Repository } from '@/store/repo'
 import type { SettingsStore } from '@/store/settings'
@@ -30,6 +31,8 @@ export type Notice =
 
 export interface ConversationState {
   draft: string
+  /** The starter frame picked for the next new decision; cleared once its frame turn starts. */
+  starter: StarterId | null
   /** The message in flight and how far it got; null when idle. */
   pending: { text: string; stage: TurnStage } | null
   notice: Notice | null
@@ -47,6 +50,7 @@ export interface ConversationState {
   gateway: Gateway
 
   setDraft: (draft: string) => void
+  setStarter: (starter: StarterId | null) => void
   send: (text?: string) => Promise<void>
   confirmFrame: (changes?: FrameEditChanges) => Promise<void>
   cancelFrame: () => void
@@ -77,7 +81,14 @@ export function createConversationStore({
     // Opening another decision drops the cards that belonged to the previous one.
     settings.subscribe((next, prev) => {
       if (next.current_decision !== prev.current_decision) {
-        set({ notice: null, lowConfidence: null, rewindTo: null, answers: {}, failedProse: {} })
+        set({
+          starter: null,
+          notice: null,
+          lowConfidence: null,
+          rewindTo: null,
+          answers: {},
+          failedProse: {},
+        })
       }
     })
 
@@ -96,6 +107,8 @@ export function createConversationStore({
       onStage: (stage) => {
         const pending = get().pending
         if (pending) set({ pending: { ...pending, stage } })
+        // The frame turn has started, so the starter is spent (it stays for a too-vague message).
+        if (stage === 'reasoning' && current() === null) set({ starter: null })
       },
     })
 
@@ -161,6 +174,7 @@ export function createConversationStore({
 
     return {
       draft: '',
+      starter: null,
       pending: null,
       notice: null,
       frameReview: null,
@@ -174,13 +188,16 @@ export function createConversationStore({
 
       setDraft: (draft) => set({ draft }),
 
+      setStarter: (starter) => set({ starter }),
+
       async send(textArg) {
         const text = (textArg ?? get().draft).trim()
         const blocked = get().blocked
         if (blocked && blocked.until > clock()) return
         if (!text || get().pending) return
         set({ draft: '' })
-        await run(text, () => runner.send(text, current()))
+        const starter = current() === null ? get().starter : null
+        await run(text, () => runner.send(text, current(), starter ? { starter } : {}))
       },
 
       async confirmFrame(changes) {

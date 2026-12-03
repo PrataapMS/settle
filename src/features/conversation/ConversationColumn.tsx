@@ -5,6 +5,7 @@ import { FrameDialogs } from '@/features/decisions/FrameDialog'
 import { Composer } from './Composer'
 import { MessageList } from './MessageList'
 import { RewindDialog } from './RewindDialog'
+import { StarterChips } from './Starters'
 
 export function ConversationColumn() {
   const decision = useCurrentDecision()
@@ -34,6 +35,9 @@ function Welcome() {
         Describe the choice in a sentence or two. Settle frames it, scores the options and keeps the
         numbers honest as you talk it through.
       </p>
+      <div className="mt-3 w-full">
+        <StarterChips />
+      </div>
     </div>
   )
 }

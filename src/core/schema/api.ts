@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { StarterId } from '@/core/starters'
 import { Frame } from './frame'
 import { GuardFinding } from './log'
 import { LoggedRoute, RouteOutput } from './output'
@@ -115,7 +116,12 @@ export const TurnPair = z.strictObject({
 })
 export type TurnPair = z.infer<typeof TurnPair>
 
-export const FrameTurnRequest = z.strictObject({ text: Text, model: ModelId.optional() })
+/** `starter` names a starter frame; the Worker looks the frame up, the browser never sends one. */
+export const FrameTurnRequest = z.strictObject({
+  text: Text,
+  model: ModelId.optional(),
+  starter: StarterId.optional(),
+})
 export type FrameTurnRequest = z.infer<typeof FrameTurnRequest>
 
 export const DecisionTurnRequest = z.strictObject({

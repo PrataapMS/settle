@@ -49,6 +49,7 @@ src/                    the browser app
     frame/              validateFrame(), checkSyntax(), splitProposal(), applyProposal(), applyFrameEdit()
     log/                reducer: replay(log) -> states; canonical JSON; hashEntry()
     format/             toMarkdown(), toHtml(), toContractJson() for copy and export
+    starters/           starter frames for common decisions, by id (03-decision-frame.md)
   api/
     client.ts           typed fetch to /api/*: session bootstrap, error mapping, AbortController
     turnstile.ts        loads the Turnstile widget, gets a token for POST /api/session
@@ -109,10 +110,12 @@ All endpoints are `POST` with `Content-Type: application/json` unless noted, sam
 | `POST /api/session` | `{turnstile_token}` | `Set-Cookie: __Host-settle_sid`; `{expires_at, usage}` | Turnstile siteverify |
 | `GET /api/usage` | | Turns and budget left today for this session | QuotaDO |
 | `POST /api/route` | `{text, ctx, jev?}` | `RouteResult` | Jev, else model router |
-| `POST /api/frame-turn` | `{text, model?}` | `FrameTurnOutput` (validated) or `failed` with prose | OpenRouter |
+| `POST /api/frame-turn` | `{text, model?, starter?}` | `FrameTurnOutput` (validated) or `failed` with prose | OpenRouter |
 | `POST /api/decision-turn` | `{text, frame, state, recent, route, model?}` | `DecisionTurnOutput` (validated), `guard_findings?`, or `failed` with prose | OpenRouter, Jev guard |
 | `POST /api/meta` | `{question, state}` | `{answer}` plain text | OpenRouter |
 | `POST /api/intuition` | `{frame, state}` | Jev choice and probabilities | Jev |
+
+`starter` is a starter frame id (`rent_or_buy`, `job_offer`, `major_purchase`, `tech_choice`); any other value is a 400. The Worker looks the frame up in `src/core/starters/` and adds it to the system message; the browser never sends frame JSON for a first turn.
 
 The gateway is not a model proxy. The browser cannot send a system prompt, a schema, a model id outside the allowlist, `max_tokens` or `temperature`; the Worker owns all of them. That keeps the endpoint from being useful as a free general-purpose model relay.
 
@@ -127,7 +130,7 @@ composer.send(text)
        A. No current decision (new thread):
             route = api.route(text, {noDecision: true})                // new_decision | too_vague
             too_vague  → UI-only reply: "Tell me what you're deciding between…"; nothing logged; done
-            new_decision → api.frameTurn(text)                         // Worker: prompt, OpenRouter, Zod, invariants, one repair
+            new_decision → api.frameTurn(text, starter?)               // Worker: prompt, OpenRouter, Zod, invariants, one repair
                            failed → UI-only error card with Retry; no decision row, nothing logged; done
                            → client re-validates with Zod (defence in depth)
                            → show the frame review dialog

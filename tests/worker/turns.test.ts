@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { starterFrame } from '@/core/starters'
 import type {
   DecisionEntry,
   DecisionTurnOutput,
@@ -104,7 +105,7 @@ describe('POST /api/frame-turn', () => {
       output: frameOutput,
       meta: {
         model: 'google/gemini-3.8-flash',
-        prompt_version: 'shared-rules@1+frame-turn@2',
+        prompt_version: 'shared-rules@1+frame-turn@3',
         usage: { prompt_tokens: 1000, completion_tokens: 2000, cost: COST },
       },
     })
@@ -132,6 +133,32 @@ describe('POST /api/frame-turn', () => {
     expect(sent[1]?.messages.at(-1)?.content).toContain('weights_sum_100: weights sum to 105')
   })
 
+  it('gives the model the starter frame in the system message, never the user message', async () => {
+    const { response, sent } = await post(
+      '/api/frame-turn',
+      { text: 'Rent or buy?', starter: 'rent_or_buy' },
+      [JSON.stringify(frameOutput)],
+    )
+
+    expect(response.status).toBe(200)
+    const [system, user] = sent[0]?.messages ?? []
+    expect(system?.role).toBe('system')
+    expect(system?.content).toContain(JSON.stringify(starterFrame('rent_or_buy')))
+    expect(user).toEqual({ role: 'user', content: 'Rent or buy?' })
+  })
+
+  it.each([['demo'], [''], [{ frame: 'x' }]])('refuses an unknown starter %j', async (starter) => {
+    const { response, json, sent } = await post(
+      '/api/frame-turn',
+      { text: 'Rent or buy?', starter },
+      [],
+    )
+
+    expect(response.status).toBe(400)
+    expect((json as ErrorEnvelope).error.code).toBe('invalid_request')
+    expect(sent).toHaveLength(0)
+  })
+
   it('refuses a model outside the allowlist', async () => {
     const { response, json, sent } = await post(
       '/api/frame-turn',
@@ -145,7 +172,8 @@ describe('POST /api/frame-turn', () => {
   })
 
   it('answers from the fixture in mock mode without calling a model', async () => {
-    const { json, sent } = await post('/api/frame-turn', { text: 'Rent or buy?' }, [], {
+    const body = { text: 'Rent or buy?', starter: 'job_offer' }
+    const { json, sent } = await post('/api/frame-turn', body, [], {
       LLM_MODE: 'mock',
     })
 
