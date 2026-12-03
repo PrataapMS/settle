@@ -4,7 +4,7 @@
 
 | Job | Who | Called when |
 |---|---|---|
-| Turn check | Jev; fallback: small model via OpenRouter; `/commands` by rule | Every message |
+| Turn check | Small model via OpenRouter; Jev through OpenRouter when the user turns it on; `/commands` by rule | Every message |
 | Frame and decision turns | Reasoning model via OpenRouter | Applied routes only |
 | Meta answers | Templates; reasoning model only for free-form meta questions | Meta route |
 | Record guard (optional) | Jev | After each validated decision turn |
@@ -73,7 +73,6 @@ Every OpenRouter and Jev call is made by the Cloudflare Worker (`worker/llm/`). 
 | Secret | Where it lives | Who reads it |
 |---|---|---|
 | `OPENROUTER_API_KEY` | `wrangler secret put` per environment; `.dev.vars` locally | `worker/llm/openrouter.ts` only |
-| `JEV_API_KEY` | same | `worker/llm/router/jev.ts`, `guard.ts` |
 | `TURNSTILE_SECRET_KEY` | same | `worker/security/turnstile.ts` |
 | `SESSION_SECRET`, `SESSION_SECRET_PREVIOUS` | same (32 random bytes, base64) | `worker/security/session.ts` |
 | `IP_HASH_SECRET` | same | `worker/security/limits.ts`, `quota.ts` |
@@ -106,14 +105,14 @@ The Worker holds the allowlist in `wrangler.jsonc` `vars` (`MODEL_ALLOWLIST`). S
 
 Model and prompt versions are written into every log entry, so evals can compare them.
 
-## Jev (TypeSafe)
+## Jev (TypeSafe, through OpenRouter)
 
-Jev returns typed choices with calibrated probabilities instead of text, which fits the turn check, the record guard and the intuition check (`prompts/jev-questions.md`). It is in early access: the published latency was measured from the US West Coast, and pricing may be subsidised.
+Jev is served on OpenRouter as `typesafe/jev-router`: a model router that picks an underlying model and reasoning effort per request, at a variable price. Settle uses it only for the turn check, with the same router prompt (`prompts/router.md`) and strict schema (`schemas/route.schema.json`) as the fallback, and the same OpenRouter key and provider preferences (`data_collection: "deny"`, `zdr: true`). There is no separate Jev key or endpoint.
 
-- Put it behind the `Router` interface (`worker/llm/router/jev.ts`). Its config: endpoint (a var), key (a secret), timeout 1.5 s.
-- If it is disabled, times out or errors, call `ModelRouter` (OpenRouter with `prompts/router.md` and `schemas/route.schema.json`). The user never sees the difference, but `route.source` records it.
-- The Jev key is a Worker secret, like the OpenRouter key. Jev calls are metered and rate limited like model calls.
-- Spike S3 confirms the request and response shape against TypeSafe's docs before any code depends on it, and decides whether Jev ships in v1. Jev becomes the default turn check only if, measured from the Worker: accuracy on `fixtures/router-cases.json` is at least 90%, p95 latency is at most 600 ms, cost per check is below the fallback model's, and TypeSafe's terms allow server-side use for anonymous public users. Otherwise `ModelRouter` stays the default and Jev stays behind a flag.
+- The user turns it on in Settings ("Fast turn check (Jev)", off by default). The browser sends `jev: true` on `POST /api/route`; the Worker uses Jev only if the deployment allows it (`JEV_TURN_CHECK` var, and an OpenRouter key is set). `/api/config` reports this as `jev_available`.
+- One try within 5 s, with no retries. If it errors, times out or returns an unusable answer, the fallback model answers instead; `route.source` records which one did, and the costs of both calls are metered.
+- Router eval (`pnpm eval:router` with `ROUTER_EVAL_MODEL=typesafe/jev-router`, `evals/reports/router-eval.md`): 30 of 32 cases (94%), no unsafe applies, p50 1.8 s, p95 3.7 s, about $0.00016 per check. It meets the accuracy and cost bar but not the 600 ms latency target, so it stays opt-in and the fallback model stays the default.
+- The record guard and the intuition check (`prompts/jev-questions.md`) assumed a Jev API with typed choices and calibrated probabilities. OpenRouter's Jev returns text like any model, so both are deferred.
 
 ## Context sent per turn
 

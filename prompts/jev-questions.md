@@ -1,6 +1,6 @@
-[jev-questions@1]
+[jev-questions@2]
 
-Jev takes program state and a set of questions with predefined answer choices, and returns a choice plus a calibrated probability for each question. Confirm the exact request and response shape in TypeSafe's docs during spike S3; the content below is what Settle asks.
+Not used in v1. These questions assumed a Jev API that returns typed choices with calibrated probabilities. Jev is available through OpenRouter as `typesafe/jev-router`, which returns text like any model, so the turn check on Jev uses `router.md` instead (docs/07, Jev), and the record guard and intuition check are deferred.
 
 ## 1. Turn check (every user message)
 

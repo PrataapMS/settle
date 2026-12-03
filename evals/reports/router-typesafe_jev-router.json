@@ -1,0 +1,23 @@
+{
+  "model": "typesafe/jev-router",
+  "cases": 32,
+  "accuracy": 0.938,
+  "unsafe_applied": 0,
+  "p50_ms": 1784,
+  "p95_ms": 3655,
+  "total_cost_usd": 0.00507,
+  "misses": [
+    {
+      "text": "I don't think 35% of income is the right limit for us, we have no other loans.",
+      "expected": "challenges_analysis",
+      "got": "changes_preference",
+      "confidence": 0.88
+    },
+    {
+      "text": "/transparency",
+      "expected": "meta",
+      "got": "too_vague",
+      "confidence": 0.94
+    }
+  ]
+}
