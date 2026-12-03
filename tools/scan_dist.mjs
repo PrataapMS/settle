@@ -27,5 +27,11 @@ for (const p of files) {
       console.log('SECRET PATTERN', re.source, 'in', p)
     }
 }
+// The build must ship the licence notices of what it bundles (docs/10, Licences).
+const notices = join(root, 'third-party-licenses.txt')
+if (!files.includes(notices) || !/^react@/m.test(readFileSync(notices, 'utf8'))) {
+  bad++
+  console.log('MISSING licence notices in', notices)
+}
 if (bad) process.exit(1)
 console.log(`No secret patterns in ${files.length} files under ${root}`)
