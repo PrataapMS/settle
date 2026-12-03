@@ -137,6 +137,18 @@ function SettingsBody() {
           </li>
           <li>The server keeps only usage counters: turns and spend per day, with no content.</li>
           <li>No analytics and no error reporting.</li>
+          <li>
+            Settle is open source (MIT). It bundles other open-source software:{' '}
+            <a
+              href="/third-party-licenses.txt"
+              target="_blank"
+              rel="noreferrer"
+              className="text-foreground underline underline-offset-2"
+            >
+              licences
+            </a>
+            .
+          </li>
         </ul>
       </section>
     </div>

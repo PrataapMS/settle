@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { licenceNotices } from './tools/licence-notices.ts'
 
 // Cloudflare's always-pass Turnstile test site key; real keys are per environment (docs/12).
 const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA'
@@ -74,13 +75,15 @@ export default defineConfig(({ command }) => ({
             }),
         ],
         navigateFallback: '/',
-        navigateFallbackDenylist: [/^\/api(\/|$)/],
+        // The licence notices are a plain file, not an app route.
+        navigateFallbackDenylist: [/^\/api(\/|$)/, /^\/third-party-licenses\.txt$/],
         runtimeCaching: [],
         cleanupOutdatedCaches: true,
         // One self-contained sw.js: importScripts is a Trusted Types sink under the CSP.
         inlineWorkboxRuntime: true,
       },
     }),
+    licenceNotices(),
   ],
   build: {
     // Inlined fonts become data: URIs, which the CSP's font-src 'self' blocks.

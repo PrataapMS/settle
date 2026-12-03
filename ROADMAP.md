@@ -67,9 +67,9 @@ Everything works end to end: conversation, decision panel, frame review and loca
 - Prediction reminders and starter templates for common decisions
 - ✅ Fast with hundreds of decisions; graceful empty and edge states
 
-## P7 · Release ⏳
+## P7 · Release 🚧
 
-- Security and privacy review against the threat model
+- ✅ Security and privacy review against the threat model ([report](docs/security-review.md))
 - **v1.0.0** live on Cloudflare
 
 ## Releases
