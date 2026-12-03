@@ -2,7 +2,7 @@
 
 Review of `main` before the `v1.0.0` release, against the threat model and controls in [10 · Security and privacy](10-security-and-privacy.md). Scope: the Worker (`worker/`), its configuration (`wrangler.jsonc`), the browser app's handling of model output and imports, the build output, and the repository and CI setup. Method: read the code for each control, link the test or check that proves it, and run a chapter-by-chapter pass of OWASP ASVS 5.0 level 1 over the Worker.
 
-Status: **pass, with one check open** (the header scan on the live staging URL, run after staging is redeployed with this build).
+Status: **pass.** The external header scan on staging graded A+ (see Open before release).
 
 ## Threat model: evidence per control
 
@@ -77,8 +77,9 @@ Settle has no accounts, stores no user content on the server, and handles no upl
 - **Meta answers are free-form prose.** A session could ask off-topic questions through `/api/meta`. Each answer is capped at 3,000 tokens on the one allowlisted model and counts toward the session's 25 other calls and $0.25 a day.
 - **Invisible Turnstile.** Some automated clients may pass invisible mode; the meters above bound what they can spend.
 - **`SESSION_SECRET_PREVIOUS` is accepted until it is cleared.** Clearing it 24 hours after a rotation is an operator step (docs/12, Runbook).
+- **No subresource integrity on the Turnstile script.** Cloudflare serves `challenges.cloudflare.com/turnstile` as a changing script and does not support SRI for it. The CSP allows scripts only from `'self'` and that one origin, over HTTPS.
 
 ## Open before release
 
-- [ ] Run an external header scan (for example Mozilla HTTP Observatory) on the staging URL once staging runs this build, and record the result here.
-- [ ] Production secrets set and the OpenRouter key's $20 monthly credit limit confirmed (release checklist).
+- [x] External header scan: Mozilla HTTP Observatory on `settle-staging.prataap-one.workers.dev` (2026-12-04, build `e2a353c`): **A+, score 140**, 11 of 12 tests passed. CSP with `default-src 'none'`, HSTS preloaded, COOP and CORP `same-origin`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, framing blocked by CSP and `X-Frame-Options`, no cookies. The one failed test is subresource integrity for the Turnstile script (−5, see Accepted risks). Production serves the same `public/_headers`.
+- [x] Production secrets set and the OpenRouter key's $20 monthly credit limit confirmed (release checklist).
