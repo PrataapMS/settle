@@ -125,6 +125,8 @@ X-Frame-Options: DENY
 
 - The service worker precaches the app shell only. It must never cache `/api` responses (`navigateFallbackDenylist` and runtime caching exclude `/api/`).
 - Show "Update available" with a reload button. Never update silently while a turn is running.
+- `src/app/pwa.ts` registers `/sw.js` through the `settle-sw` Trusted Types policy. The worker is built with an inlined Workbox runtime, so it makes no `importScripts` calls. Only production builds register it.
+- The prompt's reload button is disabled while a turn is running.
 
 ## Supply chain and repository
 

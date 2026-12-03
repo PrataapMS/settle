@@ -7,6 +7,7 @@ import { DecisionPanel } from '@/features/panel/DecisionPanel'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { settingsStore, useSettings } from '@/store'
 import { Header } from './Header'
+import { UpdatePrompt } from './UpdatePrompt'
 
 // docs/08, Layout: a resizable 50/50 split from 1024 px, one column with a switch below it.
 const DESKTOP = '(min-width: 1024px)'
@@ -17,6 +18,7 @@ export function AppShell() {
   return (
     <div className="flex h-dvh flex-col">
       <Header />
+      <UpdatePrompt />
       <main className="flex min-h-0 flex-1 flex-col">
         {desktop ? <DesktopSplit /> : <MobileColumns />}
       </main>

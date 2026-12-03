@@ -158,6 +158,8 @@ export interface Metrics {
   invariant_failures: number
   /** Messages that ended in an error (upstream timeout, network); later checks may cascade. */
   errored_steps: number
+  /** Model calls that threw (upstream timeout, network), by kind. */
+  thrown_calls: Record<CallKind, number>
   guard_findings: number
   latency_ms: Record<CallKind, { n: number; p50: number | null; p95: number | null }>
   cost_usd: { total: number; per_decision_turn: number | null }
@@ -169,7 +171,8 @@ export function summarize(
 ): Metrics {
   const steps = results.flatMap((r) => r.steps)
   const calls: CallRecord[] = steps.flatMap((s) => s.calls)
-  const turns = calls.filter((c) => c.call === 'frame' || c.call === 'decision')
+  // Calls that threw count towards latency only; the failure rates are over calls that returned.
+  const turns = calls.filter((c) => (c.call === 'frame' || c.call === 'decision') && !c.error)
 
   let correct = 0
   let total = 0
@@ -189,11 +192,12 @@ export function summarize(
     }
   }
 
+  const thrown = (kind: CallKind) => calls.filter((c) => c.call === kind && c.error).length
   const latency = (kind: CallKind) => {
     const ms = calls.filter((c) => c.call === kind).map((c) => c.ms)
     return { n: ms.length, p50: percentile(ms, 0.5), p95: percentile(ms, 0.95) }
   }
-  const decisionTurns = calls.filter((c) => c.call === 'decision')
+  const decisionTurns = calls.filter((c) => c.call === 'decision' && !c.error)
   const cost = calls.reduce((sum, c) => sum + c.cost, 0)
 
   return {
@@ -207,6 +211,12 @@ export function summarize(
     failures_after_repair: turns.filter((c) => c.failed).length,
     invariant_failures: steps.filter((s) => s.invariant_failure).length,
     errored_steps: steps.filter((s) => s.error !== null).length,
+    thrown_calls: {
+      route: thrown('route'),
+      frame: thrown('frame'),
+      decision: thrown('decision'),
+      meta: thrown('meta'),
+    },
     guard_findings: steps.reduce((sum, s) => sum + s.guard_findings, 0),
     latency_ms: {
       route: latency('route'),
@@ -240,8 +250,10 @@ export function passBar(metrics: Metrics): { name: string; pass: boolean }[] {
 /** Distinct model ids and prompt tags (other than the repair prompt) seen in the run. */
 function versions(results: readonly ScenarioResult[]) {
   const calls = results.flatMap((r) => r.steps.flatMap((s) => s.calls))
-  const models = [...new Set(calls.filter((c) => c.call !== 'route').map((c) => c.model))].sort()
-  const tags = calls.flatMap((c) => c.prompt_version.split('+'))
+  const models = [
+    ...new Set(calls.flatMap((c) => (c.call !== 'route' && c.model ? [c.model] : []))),
+  ].sort()
+  const tags = calls.flatMap((c) => c.prompt_version?.split('+') ?? [])
   const prompts = [...new Set(tags.filter((tag) => !tag.startsWith('repair@')))].sort()
   return { models, prompts }
 }
@@ -298,6 +310,7 @@ export function markdown(
     `| Failures after repair | ${metrics.failures_after_repair} |`,
     `| Invariant failures | ${metrics.invariant_failures} |`,
     `| Messages that errored (timeouts, network) | ${metrics.errored_steps} |`,
+    `| Model calls that threw (in latency) | ${(['route', 'frame', 'decision', 'meta'] as const).map((k) => `${k} ${metrics.thrown_calls[k]}`).join(', ')} |`,
     `| Record guard findings | ${metrics.guard_findings} |`,
     ...(['route', 'frame', 'decision', 'meta'] as const).map((kind) => {
       const l = metrics.latency_ms[kind]
