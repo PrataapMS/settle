@@ -76,7 +76,7 @@ async function post(
   const json: unknown = await response.json()
   const usage = await (
     await invoke('/api/usage', { cookie, env: ENV })
-  ).json<{ budget_left_usd: number }>()
+  ).json<{ budget_left_usd: number; calls_left: number; calls_limit: number }>()
   return { response, json, sent, usage }
 }
 
@@ -178,6 +178,7 @@ describe('POST /api/decision-turn', () => {
     expect(repair[2]?.content).toBe(JSON.stringify(withBadScore(v3Output)))
     expect(repair[3]?.content).toContain('`record.matrix[0].scores[0].score`')
     expect(usage.budget_left_usd).toBeCloseTo(SESSION_BUDGET_USD - COST * 2, 4)
+    expect(usage.calls_left).toBe(usage.calls_limit - 1)
   })
 
   it('returns failed with the prose after a second bad output, and meters both calls', async () => {
@@ -199,6 +200,7 @@ describe('POST /api/decision-turn', () => {
     })
     expect(sent).toHaveLength(2)
     expect(usage.budget_left_usd).toBeCloseTo(SESSION_BUDGET_USD - COST * 2, 4)
+    expect(usage.calls_left).toBe(usage.calls_limit)
   })
 
   it('repairs an invariant failure using the engine detail', async () => {

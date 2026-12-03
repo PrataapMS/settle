@@ -34,6 +34,9 @@ export interface MeteredResponse {
   response: Response
   // Actual upstream cost (OpenRouter `usage.cost`); 0 when nothing was generated.
   costUsd: number
+  // False when the call ran but gave nothing usable (a turn that failed after its repair):
+  // its cost is still metered, but it doesn't count toward the day's calls. Defaults to true.
+  completed?: boolean
 }
 
 const GUARDED_JOB = Symbol('guardedJob')
@@ -67,7 +70,7 @@ export function withGuards(
       await reservation.settle(0, false)
       throw error
     }
-    await reservation.settle(metered.costUsd, true)
+    await reservation.settle(metered.costUsd, metered.completed ?? true)
     return metered.response
   }
   return Object.assign(guarded, { [GUARDED_JOB]: job })
