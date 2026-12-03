@@ -36,6 +36,8 @@ The approved prototype is on the design canvas (link in `design/README.md`); its
 | Pending | User bubble, then a skeleton card with progress text: "Checking the message…", "Reasoning…", "Validating…" | `aria-live="polite"` |
 | Due prediction | Inline card when a prediction passes `check_at`: text plus Held / Did not hold / Too early | Once per prediction |
 
+Empty state (no decision open): the Settle mark, "What are you deciding?", "Describe the choice in a sentence or two…", then "Start from a common decision" with one chip per starter frame (`03-decision-frame.md`): Rent or buy, Job offer, Major purchase, Technology choice. The chips are a single-select `ToggleGroup` (arrow keys move, Enter or Space picks, picking again clears), 44 px tall, wrapping at 390 px. The picked chip shows a check mark and the primary border. While one is picked, the composer shows "Starting from: Job offer" with a clear button (44 px) above the input. The next first message sends the starter's id; the pick is cleared once that frame turn starts (a too-vague message keeps it), when the user clears it, or when another decision is opened.
+
 Composer: `Textarea` (3 rows, grows to 8), Send button (`size="lg"`), suggestion chips above (the latest record's `suggested_followups`, plus `/transparency` when no meta turn exists at this version), helper text: "Enter to send, Shift+Enter for a new line. Messages that don't move the decision are not applied." Disabled with a "Connect OpenRouter" button when no key is set.
 
 ## Decision panel

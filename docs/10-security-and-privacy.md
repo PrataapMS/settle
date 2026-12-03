@@ -72,6 +72,7 @@ The Rate Limiting binding counts per Cloudflare location and is eventually consi
 | `frame` + `state` | 48 KB together, and must pass the Zod schemas |
 | `recent` | at most 2 turn pairs, 4,000 characters each |
 | `model` | must be in `MODEL_ALLOWLIST` |
+| `starter` | one of the starter frame ids; the Worker looks the frame up, never taking frame JSON for a first turn |
 | Unknown fields | rejected (`.strict()` schemas) |
 
 ## Requests (CSRF and CORS)
