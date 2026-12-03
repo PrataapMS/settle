@@ -222,6 +222,38 @@ describe('POST /api/route with the Jev turn check', () => {
     expect(cost).toBeCloseTo('content' in reply ? COST + reply.cost : COST, 6)
   })
 
+  it('falls back to the router model when Jev misses its deadline', async () => {
+    const cookie = await startSession()
+    const timeout = AbortSignal.timeout.bind(AbortSignal)
+    // Jev's 5 s deadline has already passed; every other deadline is real.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) =>
+      ms === 5_000 ? AbortSignal.abort() : timeout(ms),
+    )
+    const sent: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url !== OPENROUTER_URL) throw new Error(`unexpected fetch to ${url}`)
+      const { model } = JSON.parse(init?.body as string) as SentRequest
+      sent.push(model)
+      if (init?.signal?.aborted) return Promise.reject(new DOMException('timeout', 'TimeoutError'))
+      return Promise.resolve(
+        Response.json({
+          choices: [{ finish_reason: 'stop', message: { content: output('adds_evidence') } }],
+          usage: { prompt_tokens: 600, completion_tokens: 30, cost: COST },
+        }),
+      )
+    })
+
+    const response = await invoke('/api/route', {
+      cookie,
+      body: { text: 'Comparable rent is 42,000.', ctx: CTX, jev: true },
+      env: { ...ENV, JEV_TURN_CHECK: true },
+    })
+
+    expect(sent).toEqual([JEV_MODEL, ROUTER_MODEL])
+    expect(await response.json()).toMatchObject({ route: 'adds_evidence', source: 'model' })
+  })
+
   it('does not retry Jev before falling back', async () => {
     const { sent } = await routeWithJev({
       [JEV_MODEL]: [{ status: 503 }],
