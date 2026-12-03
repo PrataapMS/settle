@@ -9,7 +9,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
 | Local, mock | (in Vite) | `localhost:5173` | `pnpm dev:mock` | none | n/a |
 | Local, live | (in Vite) | `localhost:5173` | `pnpm dev` | development key, $5 limit | $1 a day |
 | Staging | `settle-staging` | `settle-staging.<account>.workers.dev` | manually, by the maintainer (`pnpm build:staging && pnpm wrangler deploy`) | development key | $1 a day, $5 a month |
-| Production | `settle` | `settle.<account>.workers.dev` | major release tags `vX.0.0`, after approval | production key, monthly limit ≥ global monthly budget | $5 a day, $25 a month |
+| Production | `settle` | `settle.<account>.workers.dev` | major release tags `vX.0.0`, after approval | production key, $20 monthly limit | $0.65 a day, $20 a month |
 
 - Each environment has its own Turnstile widget (hostname bound) and its own secrets.
 - `preview_urls: false` on both Workers: preview URLs would expose unreviewed code with real keys.
@@ -32,7 +32,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
     "ENVIRONMENT": "production",
     "TURNSTILE_SITE_KEY": "<public site key>",
     "MODEL_ALLOWLIST": "google/gemini-3.8-flash",
-    "LIMITS": "{\"session_daily_usd\":0.75,\"ip_daily_usd\":2,\"global_daily_usd\":5,\"global_monthly_usd\":25}"
+    "LIMITS": "{\"session_daily_calls\":5,\"session_daily_usd\":0.75,\"ip_daily_usd\":2,\"global_daily_usd\":0.65,\"global_monthly_usd\":20}"
   },
   "durable_objects": { "bindings": [ { "name": "QUOTA", "class_name": "QuotaDO" }, { "name": "BUDGET", "class_name": "BudgetDO" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": ["QuotaDO", "BudgetDO"] } ],
@@ -94,7 +94,10 @@ Locally, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is 
 | Rate Limiting bindings | Included | |
 | Turnstile | Free | One challenge per session per day |
 
-Model spend is the only real cost, and it is capped by the budgets above and the OpenRouter credit limit.
+Model spend is the only real cost. Production spend for all users together must never exceed $20 a month:
+
+- The Worker stops at $0.65 a day ($20 spread over a month) and $20 a month, and allows 5 calls per session per day.
+- The production OpenRouter key has a $20 monthly credit limit. Worker meters can undercount (a reservation that expires before it settles is never billed to the meter), so the key limit is the hard stop.
 
 ## Monitoring and alerts (v1)
 
