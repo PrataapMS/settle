@@ -42,7 +42,7 @@ function packageNotice(dir: string): Notice {
   }
   const author = typeof manifest.author === 'object' ? manifest.author.name : manifest.author
   // Author names only: the notice is public, so drop any e-mail address.
-  const holder = author?.replace(/\s*<[^>]*>/, '')
+  const holder = author?.split('<')[0]?.trim()
   return {
     title: `${manifest.name}@${manifest.version}`,
     licence: manifest.license ?? 'see below',
