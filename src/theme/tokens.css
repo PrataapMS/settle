@@ -201,6 +201,29 @@
     font-size: 14px;
   }
 
+  /*
+   * Phones (below 640 px): a smaller type scale so the conversation gets the room. Sizes in rem
+   * (most text, spacing and controls) follow the root size; the px-sized small labels keep their
+   * size so they stay legible. Form fields stay at 16px so iOS doesn't zoom in on focus.
+   */
+  @media (max-width: 639.98px) {
+    :root {
+      font-size: 13px;
+    }
+
+    :root.density-compact {
+      --pad: 12px;
+      --gap: 8px;
+      font-size: 12px;
+    }
+
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
   body {
     font-family: "Lexend Variable", ui-sans-serif, system-ui, sans-serif;
     letter-spacing: 0.01em;

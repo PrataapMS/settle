@@ -16,6 +16,7 @@ The approved prototype is on the design canvas (link in `design/README.md`); its
 
 - Desktop (≥ 1024 px): `ResizablePanelGroup` horizontal, default 50/50, each side at least 35%. Remember the split in `ui` settings. Both sides scroll independently; the page itself does not scroll.
 - Tablet and phone (< 1024 px): one column with a sticky segmented control, "Conversation | Decision · vN". Choosing "Show in panel" on a turn card switches to Decision.
+- Phone (< 640 px): the root font size is 13 px (12 px with Compact), so text, spacing and controls set in rem shrink to about 80%; the 11 and 13 px labels keep their size, and form fields stay at 16 px so iOS doesn't zoom on focus. The header is one row (☰, mark, decision title, a "Display options" menu with theme, Compact and Copy thread, Settings). The composer drops its hint line, keeps its labels for screen readers only, and starts at one line.
 - Decisions list: a left `Sheet` opened from ☰ on all sizes (the prototype's rail). It shows "New decision", decisions sorted by `updated_at` (title, `vN`, status), "Panel follows the latest turn" switch, and "Clear local data".
 
 ## shadcn components used

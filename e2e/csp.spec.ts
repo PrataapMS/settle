@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { pickTheme } from './theme.ts'
 
 declare global {
   interface Window {
@@ -41,7 +42,7 @@ test('the app runs under the production CSP without violations', async ({ page }
 for (const theme of THEMES) {
   test(`a toast renders styled in ${theme}`, async ({ page }) => {
     await openWithViolationRecorder(page)
-    await page.getByRole('radio', { name: theme }).click()
+    await pickTheme(page, theme)
 
     await clearLocalData(page)
 
