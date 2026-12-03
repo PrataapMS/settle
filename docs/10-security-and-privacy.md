@@ -19,9 +19,9 @@ v1 is public and anonymous, and the Worker pays for every model call with Settle
 ## Data
 
 - Decision data stays in the user's browser (IndexedDB). There is no Settle database for decisions; the server stores only usage counters.
-- What passes through the Worker per call: the user's message, the current frame and state, and the last two replies. The Worker forwards them to OpenRouter (or Jev) and keeps nothing: no message text in storage, logs, errors or analytics.
+- What passes through the Worker per call: the user's message, the current frame and state, and the last two replies. The Worker forwards them to OpenRouter and keeps nothing: no message text in storage, logs, errors or analytics.
 - What the Worker stores (Durable Objects): per session and per IP hash, counts and spend for the current UTC day; global spend for the day and the month. Entries expire after 48 hours (session and IP) and 40 days (global).
-- Network destinations from the browser: the app's own origin, and `challenges.cloudflare.com` for Turnstile. From the Worker: OpenRouter, TypeSafe (if enabled) and Turnstile siteverify.
+- Network destinations from the browser: the app's own origin, and `challenges.cloudflare.com` for Turnstile. From the Worker: OpenRouter (which also serves Jev) and Turnstile siteverify.
 - Say this plainly in Settings → Privacy, including that OpenRouter routes only to providers that don't store or train on prompts (`07`, Provider preferences).
 - No analytics or error reporting by default. If added later, make them opt-in and never send message text.
 

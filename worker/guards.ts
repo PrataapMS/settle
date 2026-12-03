@@ -21,7 +21,8 @@ interface JobSpec {
 export const JOBS: Readonly<Record<ModelJob, JobSpec>> = {
   frame_turn: { limiter: 'RL_SESSION_TURN', counter: 'turns', worstCaseUsd: 0.08 },
   decision_turn: { limiter: 'RL_SESSION_TURN', counter: 'turns', worstCaseUsd: 0.08 },
-  route: { limiter: 'RL_SESSION_ROUTE', counter: 'aux_calls', worstCaseUsd: 0.01 },
+  // Jev's price varies with the model it picks; covers a Jev try plus the fallback.
+  route: { limiter: 'RL_SESSION_ROUTE', counter: 'aux_calls', worstCaseUsd: 0.02 },
   meta: { limiter: 'RL_SESSION_META', counter: 'aux_calls', worstCaseUsd: 0.02 },
   intuition: { limiter: 'RL_SESSION_INTUITION', counter: 'aux_calls', worstCaseUsd: 0.01 },
 }

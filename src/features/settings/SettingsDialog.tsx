@@ -111,7 +111,7 @@ function SettingsBody() {
           <Label htmlFor="jev">Fast turn check (Jev)</Label>
           <p className="text-muted-foreground">
             {config?.jev_available
-              ? 'Checks each message with a faster, cheaper model.'
+              ? 'Checks each message with Jev, a cheaper model router; Settle falls back to its usual check if Jev is slow.'
               : 'Not available yet.'}
           </p>
         </div>

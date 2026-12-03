@@ -82,7 +82,12 @@ export function createConversationStore({
     })
 
     const runner = createTurnRunner({
-      gateway,
+      // The turn check asks for Jev when the user turned it on (Settings).
+      gateway: {
+        ...gateway,
+        route: (text, ctx, signal) =>
+          gateway.route(text, ctx, signal, { jev: settings.getState().jev_enabled }),
+      },
       repo,
       now,
       newDecisionId,

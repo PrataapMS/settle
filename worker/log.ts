@@ -16,6 +16,7 @@ export interface RequestLogLine {
   completion_tokens?: number
   cost_usd?: number
   turn_outcome?: 'ok' | 'repaired' | 'failed'
+  router_source?: 'jev' | 'model'
   alert?:
     | 'misconfigured'
     | 'internal_error'
