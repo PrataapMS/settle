@@ -80,6 +80,18 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended],
     rules: {
       'no-restricted-imports': ['error', { patterns: [APP_INTO_WORKER] }],
+      // docs/10, Prompt injection: model text is rendered as text, never as HTML.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXAttribute[name.name="dangerouslySetInnerHTML"]',
+          message: 'Render text as text (docs/10).',
+        },
+        {
+          selector: 'AssignmentExpression[left.property.name=/^(innerHTML|outerHTML)$/]',
+          message: 'Render text as text (docs/10).',
+        },
+      ],
     },
   },
   {

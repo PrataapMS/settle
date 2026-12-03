@@ -180,7 +180,7 @@ Settle is built in phases, from the core engine up to a public release. The deci
 | P4 | Real conversations with live AI models | ✅ Done |
 | P5 | Faster, cheaper turn checks | Planned |
 | P6 | Scenario evals, offline PWA, polish | 🚧 In progress |
-| P7 | Security review and **v1.0.0** | Planned |
+| P7 | Security review and **v1.0.0** | In progress |
 
 See [ROADMAP.md](ROADMAP.md) for the features in each phase, and the [issues](https://github.com/PrataapMS/settle/issues) for what's being worked on now.
 
