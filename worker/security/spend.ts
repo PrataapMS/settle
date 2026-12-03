@@ -1,7 +1,7 @@
 import type { RequestContext } from '../context'
 import { ApiError } from '../http'
 import { secondsUntilNextUtcDay, secondsUntilNextUtcMonth, utcDay, utcMonth } from './limits'
-import { globalBudget, ipQuota, sessionQuota, type Settlement } from './quota'
+import { globalBudget, ipQuota, sessionQuota, type CallCounter, type Settlement } from './quota'
 
 // The session meter allows one model call in flight; a second waits this long before retrying.
 const IN_FLIGHT_RETRY_AFTER_S = 5
@@ -13,11 +13,13 @@ export interface SpendReservation {
 /**
  * Reserves the worst-case cost in the session, IP and global meters, in that order, so the
  * cheapest refusal wins. A refusal releases the meters already reserved (docs/10, Rate limits).
+ * The session also counts the call against its daily turns or its daily aux calls.
  */
 export async function reserveSpend(
   context: RequestContext,
   sessionId: string,
   amountUsd: number,
+  counter: CallCounter,
 ): Promise<SpendReservation> {
   const { env, config, nowMs, ipHash } = context
   const reservationId = crypto.randomUUID()
@@ -34,7 +36,11 @@ export async function reserveSpend(
     nowMs,
     dayKey,
     maxUsd: config.limits.session_daily_usd,
-    maxCalls: config.limits.session_daily_calls,
+    counter,
+    maxCalls:
+      counter === 'turns'
+        ? config.limits.session_daily_calls
+        : config.limits.session_daily_aux_calls,
     maxInFlight: 1,
   })
   if (!sessionResult.ok) {
@@ -44,7 +50,7 @@ export async function reserveSpend(
         })
       : quotaExhausted(nowMs)
   }
-  releases.push((s) => session.settle(s, dayKey, nowMs))
+  releases.push((s) => session.settle(s, dayKey, nowMs, counter))
 
   const ip = ipQuota(env, ipHash)
   const ipResult = await ip.reserve({

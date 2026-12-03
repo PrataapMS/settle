@@ -101,6 +101,9 @@ function SettingsBody() {
               ? usage
               : `${usage.calls_left} of ${usage.calls_limit} turns left today · resets 00:00 UTC`}
         </p>
+        <p className="text-muted-foreground">
+          A turn is a reply that updates the decision. Messages that don&apos;t change it are free.
+        </p>
       </section>
 
       <section className="flex items-center justify-between gap-4">

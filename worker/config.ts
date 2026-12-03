@@ -7,6 +7,7 @@ const ModelSchema = z.strictObject({
 
 const LimitsSchema = z.strictObject({
   session_daily_calls: z.int().positive(),
+  session_daily_aux_calls: z.int().positive(),
   session_daily_usd: z.number().positive(),
   ip_daily_usd: z.number().positive(),
   global_daily_usd: z.number().positive(),

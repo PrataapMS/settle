@@ -18,6 +18,7 @@ const WORKER_TEST_BINDINGS = {
   // Fixed test limits, so tuning the deployed limits in wrangler.jsonc doesn't move the tests.
   LIMITS: {
     session_daily_calls: 40,
+    session_daily_aux_calls: 100,
     session_daily_usd: 0.75,
     ip_daily_usd: 2,
     global_daily_usd: 5,

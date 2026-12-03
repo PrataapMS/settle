@@ -11,6 +11,7 @@ const isMock = process.env.LLM_MODE === 'mock'
 // Mock calls cost nothing, so the e2e flows get more calls than the deployed per-session cap.
 const MOCK_LIMITS = {
   session_daily_calls: 40,
+  session_daily_aux_calls: 100,
   session_daily_usd: 0.75,
   ip_daily_usd: 2,
   global_daily_usd: 5,
