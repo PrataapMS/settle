@@ -28,7 +28,7 @@ export interface CallOpts {
   signal?: AbortSignal
 }
 
-export interface FrameTurnOpts extends CallOpts {
+interface FrameTurnOpts extends CallOpts {
   /** A starter frame to adapt; only its id is sent, the Worker holds the frames. */
   starter?: StarterId
 }

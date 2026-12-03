@@ -41,7 +41,7 @@ export interface TurnDeps {
 
 export type TurnStage = 'checking' | 'reasoning' | 'validating'
 
-export interface SendOpts {
+interface SendOpts {
   signal?: AbortSignal
   /** A starter frame for the first message of a new decision; ignored on an open decision. */
   starter?: StarterId
