@@ -7,9 +7,13 @@ export const STALE_RESERVATION_MS = 4 * 60 * 1000
 const SESSION_AND_IP_RETENTION_MS = 48 * 60 * 60 * 1000
 const GLOBAL_RETENTION_MS = 40 * 24 * 60 * 60 * 1000
 
+/** Which daily call count a session reservation draws on: decision turns or the cheap aux calls. */
+export type CallCounter = 'turns' | 'aux_calls'
+
 interface Reservation {
   amountUsd: number
   reservedAtMs: number
+  counter?: CallCounter
 }
 
 type Reservations = Record<string, Reservation>
@@ -36,6 +40,8 @@ export interface QuotaReserveRequest {
   nowMs: number
   dayKey: string
   maxUsd: number
+  // Checked against `counter`'s daily count; a meter without a counter only tracks spend.
+  counter?: CallCounter
   maxCalls?: number
   maxInFlight?: number
 }
@@ -44,25 +50,33 @@ export type QuotaReserveResult =
   { ok: true } | { ok: false; reason: 'quota_exhausted' | 'in_flight' }
 
 export interface QuotaUsage {
-  calls: number
+  turns: number
+  auxCalls: number
   spentUsd: number
 }
 
 interface QuotaState {
   dayKey: string
-  calls: number
+  turns: number
+  aux_calls: number
   spentUsd: number
   reservations: Reservations
+}
+
+function emptyQuota(dayKey: string): QuotaState {
+  return { dayKey, turns: 0, aux_calls: 0, spentUsd: 0, reservations: {} }
 }
 
 /** Daily meter for one session or one IP hash. Durable Objects serialise calls, so checks are exact. */
 export class QuotaDO extends DurableObject<Env> {
   private async load(dayKey: string, nowMs: number): Promise<QuotaState> {
     const stored = await this.ctx.storage.get<QuotaState>('state')
-    if (!stored || stored.dayKey !== dayKey) {
-      return { dayKey, calls: 0, spentUsd: 0, reservations: {} }
+    if (!stored || stored.dayKey !== dayKey) return emptyQuota(dayKey)
+    return {
+      ...emptyQuota(dayKey),
+      ...stored,
+      reservations: activeReservations(stored.reservations, nowMs),
     }
-    return { ...stored, reservations: activeReservations(stored.reservations, nowMs) }
   }
 
   private async save(state: QuotaState, nowMs: number): Promise<void> {
@@ -77,8 +91,10 @@ export class QuotaDO extends DurableObject<Env> {
     if (request.maxInFlight !== undefined && inFlight >= request.maxInFlight) {
       return { ok: false, reason: 'in_flight' }
     }
-    if (request.maxCalls !== undefined && state.calls + inFlight + 1 > request.maxCalls) {
-      return { ok: false, reason: 'quota_exhausted' }
+    const { counter, maxCalls } = request
+    if (counter !== undefined && maxCalls !== undefined) {
+      const pending = Object.values(state.reservations).filter((r) => r.counter === counter).length
+      if (state[counter] + pending + 1 > maxCalls) return { ok: false, reason: 'quota_exhausted' }
     }
     if (state.spentUsd + reservedUsd(state.reservations) + request.amountUsd > request.maxUsd) {
       return { ok: false, reason: 'quota_exhausted' }
@@ -87,22 +103,29 @@ export class QuotaDO extends DurableObject<Env> {
     state.reservations[request.reservationId] = {
       amountUsd: request.amountUsd,
       reservedAtMs: request.nowMs,
+      ...(counter === undefined ? {} : { counter }),
     }
     await this.save(state, request.nowMs)
     return { ok: true }
   }
 
-  async settle(settlement: Settlement, dayKey: string, nowMs: number): Promise<void> {
+  /** Only a completed call counts; `counter` is the one it reserved against, if any. */
+  async settle(
+    settlement: Settlement,
+    dayKey: string,
+    nowMs: number,
+    counter?: CallCounter,
+  ): Promise<void> {
     const state = await this.load(dayKey, nowMs)
     delete state.reservations[settlement.reservationId]
     state.spentUsd += settlement.actualUsd
-    if (settlement.completed) state.calls += 1
+    if (settlement.completed && counter !== undefined) state[counter] += 1
     await this.save(state, nowMs)
   }
 
   async usage(dayKey: string, nowMs: number): Promise<QuotaUsage> {
     const state = await this.load(dayKey, nowMs)
-    return { calls: state.calls, spentUsd: state.spentUsd }
+    return { turns: state.turns, auxCalls: state.aux_calls, spentUsd: state.spentUsd }
   }
 
   override async alarm(): Promise<void> {

@@ -54,6 +54,7 @@ describe('settings dialog', () => {
     expect(
       await screen.findByText('37 of 40 turns left today · resets 00:00 UTC'),
     ).toBeInTheDocument()
+    expect(screen.getByText(/Messages that don.t change it are free/)).toBeInTheDocument()
   })
 
   it('explains a usage error instead of the count', async () => {
