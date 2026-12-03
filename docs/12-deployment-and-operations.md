@@ -89,7 +89,7 @@ Locally, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is 
 |---|---|---|
 | Static asset requests and bandwidth | Unlimited | The app shell |
 | Worker requests | 100,000 a day, hard stop (no bill) | `/api` only; about 3 per decision turn |
-| Worker CPU | 10 ms per request | Waiting on `fetch` doesn't count. Zod and invariants on a large output might; spike S2 measures it. If it's over, Workers Paid is $5 a month |
+| Worker CPU | 10 ms per request | Waiting on `fetch` doesn't count. Measured on staging: median about 3 ms, P99 11 ms, peak 21 ms ([spike S2](../evals/reports/spike-s2.md)). Free plan for v1.0; if requests start failing with error 1102, Workers Paid is $5 a month |
 | Durable Objects (SQLite) | Included on the free plan, with daily limits | About 6 requests per model call |
 | Rate Limiting bindings | Included | |
 | Turnstile | Free | One challenge per session per day |
@@ -109,6 +109,7 @@ Model spend is the only real cost. Production spend for all users together must 
 
 | Situation | Do this |
 |---|---|
+| Turns fail with error 1102 ("Worker exceeded resource limits") | The Worker ran over the Free plan's 10 ms CPU per request: check the Worker's Metrics for exceeded-CPU requests, then move to Workers Paid ($5 a month) |
 | A key may have leaked | Revoke it in OpenRouter, create a new one, `wrangler secret put` it, redeploy, check spend for the period |
 | Budget hit early | Check logs for one IP hash or session prefix dominating; lower the per-IP or per-session limits in `vars`; deploy |
 | Bot wave | Rotate `SESSION_SECRET` (and clear `SESSION_SECRET_PREVIOUS`) to end every session; raise the Turnstile widget to "managed" mode; lower limits |
