@@ -26,6 +26,8 @@ const VarsSchema = z
         message: 'model ids must be unique',
       }),
     LIMITS: LimitsSchema,
+    // Offers the Jev turn check (through OpenRouter) in Settings; off where it isn't verified.
+    JEV_TURN_CHECK: z.boolean().default(false),
   })
   .refine((vars) => vars.LLM_MODE === 'live' || vars.ENVIRONMENT === 'development', {
     message: 'mock mode is only allowed in development',
@@ -43,7 +45,6 @@ const SecretsSchema = z.object({
   // Optional here so mock mode and the non-model endpoints work without it; the OpenRouter
   // client answers 503 and raises an alert when a live call has no key.
   OPENROUTER_API_KEY: z.string().min(1).optional(),
-  JEV_API_KEY: z.string().min(1).optional(),
 })
 
 // Lets `pnpm dev:mock` run with no .dev.vars. Never used outside development, and the
@@ -112,7 +113,7 @@ export function loadConfig(env: Env): AppConfig {
     turnstileSiteKey: vars.data.TURNSTILE_SITE_KEY,
     models: vars.data.MODEL_ALLOWLIST,
     limits: vars.data.LIMITS,
-    jevAvailable: secrets.data.JEV_API_KEY !== undefined,
+    jevAvailable: vars.data.JEV_TURN_CHECK && secrets.data.OPENROUTER_API_KEY !== undefined,
     secrets: {
       turnstileSecretKey: secrets.data.TURNSTILE_SECRET_KEY,
       sessionSecret: secrets.data.SESSION_SECRET,

@@ -95,6 +95,25 @@ describe('createGateway', () => {
     })
   })
 
+  it('asks for the Jev turn check only when told to', async () => {
+    const routed = {
+      route: 'adds_evidence',
+      confidence: 0.9,
+      reason: 'A fact.',
+      source: 'jev',
+      meta: META,
+    }
+    const { gateway, requests } = setup([json(routed), json({ ...routed, source: 'model' })])
+
+    await gateway.route('Rent is 42,000.', { no_decision: true }, undefined, { jev: true })
+    await gateway.route('Rent is 42,000.', { no_decision: true })
+
+    expect(requests().map((r) => r.body)).toEqual([
+      { text: 'Rent is 42,000.', ctx: { no_decision: true }, jev: true },
+      { text: 'Rent is 42,000.', ctx: { no_decision: true } },
+    ])
+  })
+
   it('passes a failed turn through with its prose', async () => {
     const failed = { ok: false, reason: 'invariants', prose: 'Some reply', meta: META }
     const { gateway } = setup([json(failed)])

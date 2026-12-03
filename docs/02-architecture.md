@@ -15,9 +15,9 @@ Cloudflare Worker  "settle"
         jobs:     route · frame-turn · decision-turn · meta · intuition
         llm:      server-side prompts + schemas → OpenRouter / Jev → Zod + invariants → one repair
         meter:    commit actual usage.cost to QuotaDO (session, IP) and BudgetDO (global)
-   │  secrets: OPENROUTER_API_KEY, JEV_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
+   │  secrets: OPENROUTER_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
    ▼
-OpenRouter · TypeSafe Jev · Turnstile siteverify
+OpenRouter (models, and TypeSafe Jev) · Turnstile siteverify
 ```
 
 ## Stack
@@ -33,7 +33,7 @@ OpenRouter · TypeSafe Jev · Turnstile siteverify
 | Dev server | Vite with `@cloudflare/vite-plugin` | Runs the Worker in `workerd` inside `pnpm dev`, so dev and production run the same code |
 | Abuse control | Turnstile, Workers Rate Limiting bindings, Durable Objects (`QuotaDO`, `BudgetDO`) | Public, anonymous v1; details in `10-security-and-privacy.md` |
 | Reasoning model | OpenRouter chat completions with `response_format: json_schema`, called by the Worker | Model chosen from a server-side allowlist; default `google/gemini-3.8-flash` |
-| Turn check | Jev (TypeSafe), fallback: small model via OpenRouter, both called by the Worker | Behind one `Router` interface; Jev only if spike S3 meets its bar |
+| Turn check | Small model via OpenRouter; Jev (TypeSafe's router model, also through OpenRouter) when the user opts in, falling back to the small model | `worker/llm/router.ts`; see 07, Jev |
 | Hashing | Web Crypto SHA-256 over canonical JSON (RFC 8785 style) | See `04-engine-rules.md` |
 | Tests | Vitest (unit, golden), Testing Library (components), `@cloudflare/vitest-pool-workers` (Worker, in `workerd`), Playwright (end to end) | |
 | PWA | vite-plugin-pwa | Precache app shell only, never `/api` |
@@ -109,7 +109,7 @@ All endpoints are `POST` with `Content-Type: application/json` unless noted, sam
 | `GET /api/config` | | Turnstile site key, model allowlist (ids and labels), `jev_available`, limits summary | none |
 | `POST /api/session` | `{turnstile_token}` | `Set-Cookie: __Host-settle_sid`; `{expires_at, usage}` | Turnstile siteverify |
 | `GET /api/usage` | | Turns and budget left today for this session | QuotaDO |
-| `POST /api/route` | `{text, ctx}` | `RouteResult` | Jev, else model router |
+| `POST /api/route` | `{text, ctx, jev?}` | `RouteResult` | Jev, else model router |
 | `POST /api/frame-turn` | `{text, model?, starter?}` | `FrameTurnOutput` (validated) or `failed` with prose | OpenRouter |
 | `POST /api/decision-turn` | `{text, frame, state, recent, route, model?}` | `DecisionTurnOutput` (validated), `guard_findings?`, or `failed` with prose | OpenRouter, Jev guard |
 | `POST /api/meta` | `{question, state}` | `{answer}` plain text | OpenRouter |

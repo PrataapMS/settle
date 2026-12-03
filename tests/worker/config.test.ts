@@ -26,6 +26,19 @@ describe('Worker configuration', () => {
     }
   })
 
+  it.each([
+    [true, 'sk-or-test-key-0000', true],
+    [true, '', false],
+    [false, 'sk-or-test-key-0000', false],
+  ])(
+    'offers Jev when JEV_TURN_CHECK is %s and the OpenRouter key is "%s": %s',
+    async (enabled, key, available) => {
+      const response = await getConfig({ JEV_TURN_CHECK: enabled, OPENROUTER_API_KEY: key })
+
+      expect(await response.json()).toMatchObject({ jev_available: available })
+    },
+  )
+
   it('allows mock mode in development', async () => {
     const response = await getConfig({ LLM_MODE: 'mock' })
 

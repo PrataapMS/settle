@@ -106,7 +106,7 @@ Details and the threat model: [docs/10-security-and-privacy.md](docs/10-security
 | UI | shadcn/ui on Tailwind CSS, lucide icons, Lexend and JetBrains Mono (self-hosted) |
 | Data | IndexedDB via Dexie, Zustand for UI state, Zod for every boundary |
 | Server | Cloudflare Workers (static assets and `/api`), Durable Objects, Rate Limiting, Turnstile |
-| AI | OpenRouter (structured outputs), TypeSafe Jev for the turn check |
+| AI | OpenRouter (structured outputs); optional TypeSafe Jev turn check through OpenRouter |
 | Quality | Vitest, Testing Library, Cloudflare's Workers test pool, Playwright with axe, gitleaks, Dependabot |
 
 ## Getting started
@@ -178,9 +178,9 @@ Settle is built in phases, from the core engine up to a public release. The deci
 | P2 | Your decisions saved locally, export and import, rewind | ✅ Done |
 | P3 | The full app: conversation, decision panel, frame review | ✅ Done |
 | P4 | Real conversations with live AI models | ✅ Done |
-| P5 | Faster, cheaper turn checks | Planned |
+| P5 | Faster, cheaper turn checks | In progress |
 | P6 | Scenario evals, offline PWA, polish | 🚧 In progress |
-| P7 | Security review and **v1.0.0** | Planned |
+| P7 | Security review and **v1.0.0** | In progress |
 
 See [ROADMAP.md](ROADMAP.md) for the features in each phase, and the [issues](https://github.com/PrataapMS/settle/issues) for what's being worked on now.
 

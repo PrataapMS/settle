@@ -54,11 +54,11 @@ Everything works end to end: conversation, decision panel, frame review and loca
 - ✅ Slash commands, usage meters and clear limit messages
 - ✅ Per-call cost and latency kept locally for diagnostics
 
-## P5 · Faster turn checks ⏳
+## P5 · Faster turn checks 🚧
 
-- A fast, low-cost model decides whether each message moves the decision, with automatic fallback
-- A guard that keeps off-topic content out of the record
-- An optional intuition check that never changes scores
+- ✅ Optional Jev turn check (TypeSafe, through OpenRouter): a low-cost model router decides whether each message moves the decision, with automatic fallback
+- Later: a guard that keeps off-topic content out of the record
+- Later: an optional intuition check that never changes scores
 
 ## P6 · Evals and polish 🚧
 
@@ -67,9 +67,9 @@ Everything works end to end: conversation, decision panel, frame review and loca
 - ✅ Prediction reminders and starter templates for common decisions
 - ✅ Fast with hundreds of decisions; graceful empty and edge states
 
-## P7 · Release ⏳
+## P7 · Release 🚧
 
-- Security and privacy review against the threat model
+- ✅ Security and privacy review against the threat model ([report](docs/security-review.md))
 - **v1.0.0** live on Cloudflare
 
 ## Releases

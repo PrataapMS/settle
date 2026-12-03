@@ -55,7 +55,7 @@ Set once per environment, never echoed, never committed:
 ```sh
 pnpm wrangler secret put OPENROUTER_API_KEY            # production
 pnpm wrangler secret put OPENROUTER_API_KEY --env staging
-# likewise: JEV_API_KEY, TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
+# likewise: TURNSTILE_SECRET_KEY, SESSION_SECRET, IP_HASH_SECRET
 openssl rand -base64 32                                # value for SESSION_SECRET and IP_HASH_SECRET
 ```
 
@@ -109,7 +109,7 @@ Model spend is the only real cost. Production spend for all users together must 
 
 | Situation | Do this |
 |---|---|
-| A key may have leaked | Revoke it in OpenRouter (or TypeSafe), create a new one, `wrangler secret put` it, redeploy, check spend for the period |
+| A key may have leaked | Revoke it in OpenRouter, create a new one, `wrangler secret put` it, redeploy, check spend for the period |
 | Budget hit early | Check logs for one IP hash or session prefix dominating; lower the per-IP or per-session limits in `vars`; deploy |
 | Bot wave | Rotate `SESSION_SECRET` (and clear `SESSION_SECRET_PREVIOUS`) to end every session; raise the Turnstile widget to "managed" mode; lower limits |
 | OpenRouter down | The app shows `upstream_unavailable`; nothing to do unless it lasts; reading and export still work |

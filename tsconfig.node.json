@@ -26,6 +26,7 @@
     "playwright.config.ts",
     "e2e",
     "tests/worker/build-assets.ts",
+    "tools/licence-notices.ts",
     "spikes"
   ]
 }

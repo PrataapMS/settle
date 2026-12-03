@@ -95,7 +95,12 @@ export const RouteContext = z.discriminatedUnion('no_decision', [
 ])
 export type RouteContext = z.infer<typeof RouteContext>
 
-export const RouteRequest = z.strictObject({ text: Text, ctx: RouteContext })
+export const RouteRequest = z.strictObject({
+  text: Text,
+  ctx: RouteContext,
+  // The user's "Fast turn check (Jev)" setting; the Worker uses Jev only where it is available.
+  jev: z.boolean().optional(),
+})
 export type RouteRequest = z.infer<typeof RouteRequest>
 
 export const RouteResponse = RouteOutput.extend({

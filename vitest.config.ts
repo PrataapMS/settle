@@ -15,6 +15,8 @@ const WORKER_TEST_BINDINGS = {
   SESSION_SECRET: 'test-session-secret-aaaaaaaaaaaaaaaaaaaaaaaaaa',
   SESSION_SECRET_PREVIOUS: '',
   IP_HASH_SECRET: 'test-ip-hash-secret-bbbbbbbbbbbbbbbbbbbbbbbbbb',
+  // Off unless a test turns it on, whatever wrangler.jsonc and .dev.vars say.
+  JEV_TURN_CHECK: false,
   // Fixed test limits, so tuning the deployed limits in wrangler.jsonc doesn't move the tests.
   LIMITS: {
     session_daily_calls: 40,

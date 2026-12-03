@@ -7,8 +7,8 @@ Plain-text prompt templates loaded at build time (import as raw strings, e.g. Vi
 | `shared-rules.md` | Prepended to both reasoning prompts | — | — |
 | `frame-turn.md` | First message of a new decision | Reasoning model via OpenRouter | `schemas/frame-turn-output.schema.json` |
 | `decision-turn.md` | Every later turn routed as applied | Reasoning model via OpenRouter | `schemas/decision-turn-output.schema.json` |
-| `router.md` | Turn check fallback when Jev is unavailable | Small, fast model via OpenRouter | `schemas/route.schema.json` |
-| `jev-questions.md` | Turn check, record guard and intuition check on Jev | Jev | Jev's typed choices |
+| `router.md` | Turn check | Small, fast model via OpenRouter, or Jev (`typesafe/jev-router`) when the user turns it on | `schemas/route.schema.json` |
+| `jev-questions.md` | Record guard and intuition check (deferred; not used) | A typed-choice Jev API | Typed choices |
 | `repair.md` | One retry after a validation or invariant failure | Same model as the failed call | Same schema as the failed call |
 | `meta.md` | Answers to `/transparency` and other questions about the analysis | Templated from state; model only for free-form follow-ups | none (prose) |
 

@@ -65,7 +65,12 @@ export interface ClientOptions {
 export interface Gateway {
   config(signal?: AbortSignal): Promise<PublicConfig>
   usage(signal?: AbortSignal): Promise<UsageSummary>
-  route(text: string, ctx: RouteContext, signal?: AbortSignal): Promise<RouteResponse>
+  route(
+    text: string,
+    ctx: RouteContext,
+    signal?: AbortSignal,
+    opts?: { jev?: boolean },
+  ): Promise<RouteResponse>
   frameTurn(text: string, opts?: FrameTurnOpts): Promise<TurnResult<FrameTurnOutput>>
   decisionTurn(
     text: string,
@@ -187,8 +192,12 @@ export function createGateway(options: ClientOptions): Gateway {
   return {
     config: (signal) => send(PublicConfig, { path: '/api/config', signal }),
     usage: (signal) => sendWithSession(UsageSummary, { path: '/api/usage', signal }),
-    route: (text, ctx, signal) =>
-      sendWithSession(RouteResponse, { path: '/api/route', body: { text, ctx }, signal }),
+    route: (text, ctx, signal, opts = {}) =>
+      sendWithSession(RouteResponse, {
+        path: '/api/route',
+        body: { text, ctx, ...(opts.jev ? { jev: true } : {}) },
+        signal,
+      }),
     frameTurn: (text, opts = {}) => {
       const body: FrameTurnRequest = withModel(
         opts.starter === undefined ? { text } : { text, starter: opts.starter },
