@@ -26,6 +26,9 @@ test.describe('themes', () => {
       await page.getByRole('radio', { name: theme }).click()
 
       await expect(page.locator('html')).toHaveClass(new RegExp(`theme-${theme.toLowerCase()}`))
+      // A picked starter, so its chip and the composer note are checked too.
+      await page.getByRole('radio', { name: 'Job offer' }).click()
+      await expect(page.getByText('Starting from: Job offer')).toBeVisible()
       const { violations } = await new AxeBuilder({ page }).analyze()
       expect(violations).toEqual([])
     })
