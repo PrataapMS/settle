@@ -43,11 +43,11 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
   }
 
   return (
-    <div className="border-t bg-background px-6 pt-3 pb-4 max-sm:px-4">
-      <div className="mx-auto flex max-w-[760px] flex-col gap-2.5">
+    <div className="border-t bg-background px-6 pt-3 pb-4 max-sm:px-3 max-sm:pt-2 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex max-w-[760px] flex-col gap-2.5 max-sm:gap-2">
         {chips.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <Eyebrow>Suggested next message</Eyebrow>
+            <Eyebrow className="max-sm:sr-only">Suggested next message</Eyebrow>
             <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
               {chips.map((chip) => (
                 <Button
@@ -75,7 +75,7 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
           </p>
         )}
         {!decision && <StartingFrom />}
-        <label htmlFor="composer">
+        <label htmlFor="composer" className="max-sm:sr-only">
           <Eyebrow>{decision ? 'Follow up' : 'Your decision'}</Eyebrow>
         </label>
         <div className="flex items-end gap-2.5">
@@ -93,7 +93,7 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
                 ? 'Add facts, push back, or type /transparency'
                 : 'For example: should we rent or buy a flat in Pune? We plan to stay about 7 years.'
             }
-            className="field-sizing-content max-h-52 min-h-[5.5rem] flex-1 resize-none"
+            className="field-sizing-content max-h-52 min-h-[5.5rem] flex-1 resize-none max-sm:max-h-36 max-sm:min-h-11"
           />
           <Button
             size="lg"
@@ -104,7 +104,7 @@ export function Composer({ decision }: { decision: LoadedDecision | null }) {
             <SendIcon /> Send
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground max-sm:hidden">
           Enter to send, Shift+Enter for a new line. Messages that don't move the decision are not
           applied.
         </p>

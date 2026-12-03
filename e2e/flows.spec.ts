@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { said, useOwnClientIp } from './mock-worker.ts'
+import { pickTheme } from './theme.ts'
 
 // docs/09: the main flows end to end, keyboard friendly, with axe in every theme.
 
@@ -213,7 +214,7 @@ test('a very long message wraps instead of widening the page', async ({ page }) 
 
 for (const theme of THEMES) {
   test(`a populated decision has no serious axe violations in ${theme}`, async ({ page }) => {
-    await page.getByRole('radio', { name: theme }).click()
+    await pickTheme(page, theme)
     await goldenPath(page)
     await openPanel(page)
     await page.getByRole('button', { name: 'Expand all' }).click()

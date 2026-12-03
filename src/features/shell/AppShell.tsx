@@ -56,7 +56,7 @@ function MobileColumns() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b bg-background px-4 py-2.5">
+      <div className="border-b bg-background px-4 py-2.5 max-sm:px-2 max-sm:py-1.5">
         <ToggleGroup
           type="single"
           variant="outline"
