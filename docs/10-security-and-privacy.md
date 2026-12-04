@@ -51,7 +51,7 @@ Four layers, cheapest first. All numbers are `vars` in `wrangler.jsonc` so they 
 |---|---|---|
 | 1. Burst | Workers Rate Limiting binding, keyed by session id, per job | decision and frame turns 6/min, route 20/min, meta 6/min, intuition 6/min |
 | 1. Burst | Same, keyed by IP hash | session minting 5/min; all `/api` calls 60/min |
-| 2. Daily allowance | `QuotaDO` per session and per IP hash, exact and serialised | session: 5 turns (completed frame and decision turns), 25 other calls (route, meta, intuition) and $0.25 a day; IP: $2.00 a day (allows a few people behind one NAT) |
+| 2. Daily allowance | `QuotaDO` per session and per IP hash, exact and serialised | session: 10 turns (completed frame and decision turns), 25 other calls (route, meta, intuition) and $0.40 a day; IP: $2.00 a day (allows a few people behind one NAT) |
 | 2. Concurrency | `QuotaDO` per session | 1 model call in flight; a second gets 429 |
 | 3. Global budget | `BudgetDO` (single instance) | $0.65 a day and $20 a month across all users; then 503 for everyone until the period resets |
 | 4. Provider | OpenRouter key credit limit (dashboard) | Production key monthly limit set at or just above the global monthly budget |
