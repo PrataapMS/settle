@@ -90,6 +90,7 @@ export default defineConfig([
           'requestAnimationFrame',
           'setTimeout',
           'IntersectionObserver',
+          'getComputedStyle',
           'Node',
         ].map((name) => [name, 'readonly']),
       ),
