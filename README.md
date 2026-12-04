@@ -9,7 +9,7 @@ A local-first decision helper that turns a conversation into a clear, auditable 
 [![CI](https://github.com/PrataapMS/settle/actions/workflows/ci.yml/badge.svg)](https://github.com/PrataapMS/settle/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/PrataapMS/settle/actions/workflows/codeql.yml/badge.svg)](https://github.com/PrataapMS/settle/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-![Status](https://img.shields.io/badge/status-pre--release-orange)
+![Status](https://img.shields.io/badge/status-stable-brightgreen)
 [![Latest release](https://img.shields.io/github/v/release/PrataapMS/settle?include_prereleases&sort=semver)](https://github.com/PrataapMS/settle/releases)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -25,7 +25,7 @@ A local-first decision helper that turns a conversation into a clear, auditable 
 
 <img src="docs/assets/preview-midnight.png" alt="Settle: the conversation on the left, the live decision panel on the right, comparing renting and buying a house" width="900">
 
-<sub>Design preview (Midnight theme) built from the approved theme tokens and the golden fixture. The app is in active development.</sub>
+<sub>Design preview (Midnight theme) built from the approved theme tokens and the golden fixture. Try the app at [settle.prataap-one.workers.dev](https://settle.prataap-one.workers.dev).</sub>
 
 </div>
 
@@ -169,18 +169,18 @@ Start with [docs/README.md](docs/README.md) for a guided index.
 
 ## Roadmap
 
-Settle is built in phases, from the core engine up to a public release. The decision engine (P1), local storage (P2), the full app (P3) and live AI (P4) are done; the current focus is **P6: evals and polish**.
+Settle is built in phases, from the core engine up to a public release. **v1.0.0 is live** at [settle.prataap-one.workers.dev](https://settle.prataap-one.workers.dev). Next, in v1.1: the record guard and the optional intuition check (P5).
 
 | Phase | You get | Status |
 |---|---|---|
-| P0 | Project setup, security baseline, CI | 🚧 In progress |
+| P0 | Project setup, security baseline, CI | ✅ Done |
 | P1 | The decision engine, exact and testable | ✅ Done |
 | P2 | Your decisions saved locally, export and import, rewind | ✅ Done |
 | P3 | The full app: conversation, decision panel, frame review | ✅ Done |
 | P4 | Real conversations with live AI models | ✅ Done |
-| P5 | Faster, cheaper turn checks | In progress |
-| P6 | Scenario evals, offline PWA, polish | 🚧 In progress |
-| P7 | Security review and **v1.0.0** | In progress |
+| P5 | Faster, cheaper turn checks | 🚧 Turn check done; guard and intuition check in v1.1 |
+| P6 | Scenario evals, offline PWA, polish | ✅ Done |
+| P7 | Security review and **v1.0.0** | ✅ Done |
 
 See [ROADMAP.md](ROADMAP.md) for the features in each phase, and the [issues](https://github.com/PrataapMS/settle/issues) for what's being worked on now.
 
