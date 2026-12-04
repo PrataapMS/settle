@@ -17,7 +17,8 @@ const REQUEST_TIMEOUT_MS = 30_000
 
 const env = (name, fallback = '') => process.env[name] || fallback
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
-const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escapeHtml = (text) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const link = (url, label) => `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`
 
 function bulletList(items) {
