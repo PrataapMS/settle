@@ -32,7 +32,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
     "ENVIRONMENT": "production",
     "TURNSTILE_SITE_KEY": "<public site key>",
     "MODEL_ALLOWLIST": "google/gemini-3.8-flash",
-    "LIMITS": "{\"session_daily_calls\":5,\"session_daily_aux_calls\":25,\"session_daily_usd\":0.25,\"ip_daily_usd\":2,\"global_daily_usd\":0.65,\"global_monthly_usd\":20}"
+    "LIMITS": "{\"session_daily_calls\":10,\"session_daily_aux_calls\":25,\"session_daily_usd\":0.4,\"ip_daily_usd\":2,\"global_daily_usd\":0.65,\"global_monthly_usd\":20}"
   },
   "durable_objects": { "bindings": [ { "name": "QUOTA", "class_name": "QuotaDO" }, { "name": "BUDGET", "class_name": "BudgetDO" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": ["QuotaDO", "BudgetDO"] } ],
@@ -97,7 +97,7 @@ Locally, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is 
 
 Model spend is the only real cost. Production spend for all users together must never exceed $20 a month:
 
-- The Worker stops at $0.65 a day ($20 spread over a month) and $20 a month, and allows each session 5 decision turns, 25 route, meta and intuition calls and $0.25 a day.
+- The Worker stops at $0.65 a day ($20 spread over a month) and $20 a month, and allows each session 10 decision turns, 25 route, meta and intuition calls and $0.40 a day.
 - The production OpenRouter key has a $20 monthly credit limit. Worker meters can undercount (a reservation that expires before it settles is never billed to the meter), so the key limit is the hard stop.
 
 ## Monitoring and alerts (v1)

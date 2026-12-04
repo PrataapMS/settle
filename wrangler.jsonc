@@ -35,9 +35,9 @@
     // Jev (typesafe/jev-router) passed the router eval: 94%, p95 3.7 s; users opt in in Settings.
     "JEV_TURN_CHECK": true,
     "LIMITS": {
-      "session_daily_calls": 5,
+      "session_daily_calls": 10,
       "session_daily_aux_calls": 25,
-      "session_daily_usd": 0.25,
+      "session_daily_usd": 0.4,
       "ip_daily_usd": 2,
       "global_daily_usd": 0.65,
       "global_monthly_usd": 20,
@@ -107,9 +107,9 @@
         // Jev (typesafe/jev-router) passed the router eval: 94%, p95 3.7 s; users opt in in Settings.
         "JEV_TURN_CHECK": true,
         "LIMITS": {
-          "session_daily_calls": 5,
+          "session_daily_calls": 10,
           "session_daily_aux_calls": 25,
-          "session_daily_usd": 0.25,
+          "session_daily_usd": 0.4,
           "ip_daily_usd": 2,
           "global_daily_usd": 1,
           "global_monthly_usd": 5,
