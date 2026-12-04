@@ -68,14 +68,13 @@ Locally, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is 
 | `ci.yml` | push to `main`, pull request | install (`--frozen-lockfile`), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm check:kit`, `pnpm build`, scan `dist/` for secrets, gitleaks, dependency review (pull requests); `pnpm test:e2e` from P3 |
 | `codeql.yml` | push to `main`, pull request, weekly | CodeQL for TypeScript, Python and workflows |
 | `pr-title.yml` | pull request | title matches `P<phase>.<task>: …` or a `Fix:`, `Docs:`, `Chore:`, `Deps:`, `Release:` prefix |
-| `release.yml` | tag `vX.Y.Z` | tag must equal `package.json` version; `ci.yml` checks; GitHub Release with generated notes (`v0.*` marked pre-release); **deploy only for `vX.0.0` (X ≥ 1)**, after approval in the `production` environment, via `pnpm exec wrangler deploy`; a Telegram message with the outcome |
+| `release.yml` | tag `vX.Y.Z` | tag must equal `package.json` version; `ci.yml` checks; GitHub Release with generated notes (`v0.*` marked pre-release); **deploy only for `vX.0.0` (X ≥ 1)**, after approval in the `production` environment, via `pnpm exec wrangler deploy` |
 | Dependabot | weekly | npm and Actions updates, grouped |
 
 ### Releases and deploys
 
 - Minor and patch releases (`v1.2.0`, `v1.2.3`) publish a GitHub Release only. Nothing is deployed.
 - A major release deploys production: bump `package.json` to `X.0.0`, merge, tag `vX.0.0` on `main`, push the tag. The deploy job waits for the maintainer to approve it in the `production` environment.
-- Every release posts one Telegram message (`tools/notify-telegram.mjs`): published, live, or the stage that failed, with the commits since the previous tag. On a major it is sent after the deploy finishes. It needs the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; without them it logs the message and skips, and a send failure never fails the release.
 - Staging deploys are manual, from a maintainer's machine, and never automatic.
 - Settle deploys only to Cloudflare. No other host (Netlify, Vercel, …) is configured or used.
 
