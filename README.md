@@ -19,7 +19,7 @@ A local-first decision helper that turns a conversation into a clear, auditable 
 ![Node](https://img.shields.io/badge/node-%E2%89%A524-339933?logo=node.js&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)
 
-[Features](#features) · [How it works](#how-it-works) · [Getting started](#getting-started) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Website](https://prataapms.github.io/settle/) · [Features](#features) · [How it works](#how-it-works) · [Getting started](#getting-started) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 <br>
 
