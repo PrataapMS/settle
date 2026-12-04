@@ -96,6 +96,9 @@
             </svg>
             <span>GitHub</span>
           </a>
+          <a class="btn btn-primary btn-sm nav-try" href="https://settle.prataap-one.workers.dev"
+            >Try Settle</a
+          >
         </div>
       </div>
     </header>
@@ -105,7 +108,7 @@
       <section class="hero" id="top">
         <div class="wrap">
           <p class="eyebrow hero-eyebrow">
-            <span class="pulse" aria-hidden="true"></span> Open source · MIT · pre-release
+            <span class="pulse" aria-hidden="true"></span> Open source · MIT · v1.0.0 is live
           </p>
           <h1 class="hero-title">
             <span>Talk it through.</span>
@@ -118,10 +121,12 @@
               limit, so a confident tone can never move a number.
             </p>
             <div class="cta-row">
-              <a class="btn btn-primary" href="https://github.com/PrataapMS/settle"
+              <a class="btn btn-primary" href="https://settle.prataap-one.workers.dev"
+                >Try Settle</a
+              >
+              <a class="btn btn-ghost" href="https://github.com/PrataapMS/settle"
                 >Star it on GitHub</a
               >
-              <a class="btn btn-ghost" href="#start">Run it locally</a>
             </div>
             <ul class="facts" aria-label="At a glance">
               <li>No account</li>
@@ -882,13 +887,18 @@
         <div class="wrap">
           <header class="sec-head">
             <p class="eyebrow">Roadmap</p>
-            <h2 class="h2">Built in phases, in the open.</h2>
+            <h2 class="h2">Built in phases, in the open. Shipped.</h2>
             <p class="sec-lede">
-              The engine, local storage, the full app and live AI are done. Evals and polish are
-              under way, then a security review and v1.0.0.
+              v1.0.0 is live, after twelve end-to-end scenario evals and a security and privacy
+              review. Next, in v1.1: a guard that keeps off-topic content out of the record, and an
+              optional intuition check that never changes scores.
             </p>
           </header>
           <ol class="phases">
+            <li class="done">
+              <span class="ph mono">P0</span><strong>Setup and security baseline</strong
+              ><span class="ps">Done</span>
+            </li>
             <li class="done">
               <span class="ph mono">P1</span><strong>Decision engine</strong
               ><span class="ps">Done</span>
@@ -905,16 +915,16 @@
               <span class="ph mono">P4</span><strong>Live AI</strong><span class="ps">Done</span>
             </li>
             <li class="now">
-              <span class="ph mono">P6</span><strong>Evals and polish</strong
-              ><span class="ps">In progress</span>
-            </li>
-            <li>
               <span class="ph mono">P5</span><strong>Faster turn checks</strong
-              ><span class="ps">Planned</span>
+              ><span class="ps">Turn check done; more in v1.1</span>
             </li>
-            <li>
+            <li class="done">
+              <span class="ph mono">P6</span><strong>Evals and polish</strong
+              ><span class="ps">Done</span>
+            </li>
+            <li class="done">
               <span class="ph mono">P7</span><strong>Security review and v1.0.0</strong
-              ><span class="ps">Planned</span>
+              ><span class="ps">Live</span>
             </li>
           </ol>
           <p class="more">
@@ -930,19 +940,19 @@
         <div class="wrap start-grid">
           <div>
             <p class="eyebrow">Get started</p>
-            <h2 class="h2">Run it in a minute. No keys needed.</h2>
+            <h2 class="h2">Use it now, or run your own.</h2>
             <p class="sec-lede">
-              Mock mode replays scripted model replies, so you can try the whole app without an
-              account or an API key. You need Node 24 or later and pnpm through Corepack.
+              Settle is live at
+              <a href="https://settle.prataap-one.workers.dev">settle.prataap-one.workers.dev</a>,
+              no account needed. To run your own copy, mock mode replays scripted model replies, so
+              you need no API key: just Node 24 or later and pnpm through Corepack.
             </p>
             <div class="cta-row">
-              <a class="btn btn-primary" href="https://github.com/PrataapMS/settle"
-                >View the repository</a
+              <a class="btn btn-primary" href="https://settle.prataap-one.workers.dev"
+                >Open Settle</a
               >
-              <a
-                class="btn btn-ghost"
-                href="https://github.com/PrataapMS/settle/blob/main/CONTRIBUTING.md"
-                >Contribute</a
+              <a class="btn btn-ghost" href="https://github.com/PrataapMS/settle"
+                >View the repository</a
               >
             </div>
           </div>
@@ -974,7 +984,9 @@
         </a>
         <p>MIT licensed. Made for the decisions that keep you up at night.</p>
         <nav class="foot-links" aria-label="Project links">
+          <a href="https://settle.prataap-one.workers.dev">Open the app</a>
           <a href="https://github.com/PrataapMS/settle">GitHub</a>
+          <a href="https://github.com/PrataapMS/settle/blob/main/CONTRIBUTING.md">Contribute</a>
           <a href="https://github.com/PrataapMS/settle/tree/main/docs">Docs</a>
           <a href="https://github.com/PrataapMS/settle/blob/main/SECURITY.md">Security</a>
           <a href="https://github.com/PrataapMS/settle/releases">Releases</a>

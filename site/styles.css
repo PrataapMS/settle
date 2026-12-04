@@ -1931,7 +1931,7 @@ body::before {
 /* Roadmap */
 .phases {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 .phases li {
@@ -2073,5 +2073,11 @@ body::before {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .nav-try {
+    display: none;
   }
 }
