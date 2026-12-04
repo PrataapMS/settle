@@ -4,7 +4,7 @@ What's planned, in the order it will be built. Progress is tracked in the [issue
 
 Status: ✅ done · 🚧 in progress · ⏳ planned
 
-## P0 · Setup and spikes 🚧
+## P0 · Setup and spikes ✅
 
 The foundation: a secure place to run the app, and answers to the riskiest questions before building on them.
 
@@ -16,7 +16,7 @@ The foundation: a secure place to run the app, and answers to the riskiest quest
 - ✅ Cloudflare Worker serving the app with a strict security baseline
 - ✅ Sessions, rate limits and daily budgets for AI calls
 - ✅ Spike: reliable structured output from AI models
-- ⏳ Spikes: the gateway on staging, a fast turn checker
+- ✅ Spikes: the gateway on staging ([report](evals/reports/spike-s2.md)), a fast turn checker ([report](evals/reports/router-eval.md))
 
 ## P1 · Decision engine ✅
 
@@ -57,20 +57,21 @@ Everything works end to end: conversation, decision panel, frame review and loca
 ## P5 · Faster turn checks 🚧
 
 - ✅ Optional Jev turn check (TypeSafe, through OpenRouter): a low-cost model router decides whether each message moves the decision, with automatic fallback
-- Later: a guard that keeps off-topic content out of the record
-- Later: an optional intuition check that never changes scores
+- ⏳ v1.1: a guard that keeps off-topic content out of the record
+- ⏳ v1.1: an optional intuition check that never changes scores
 
-## P6 · Evals and polish 🚧
+## P6 · Evals and polish ✅
 
-- Twelve end-to-end scenarios that must pass before release
+- ✅ Twelve end-to-end scenarios run against live models before release ([latest run](evals/reports/p6.3-run2.md))
 - ✅ Installable PWA: open and export your decisions offline
 - ✅ Prediction reminders and starter templates for common decisions
 - ✅ Fast with hundreds of decisions; graceful empty and edge states
 
-## P7 · Release 🚧
+## P7 · Release ✅
 
 - ✅ Security and privacy review against the threat model ([report](docs/security-review.md))
-- **v1.0.0** live on Cloudflare
+- ✅ A compact phone layout
+- ✅ **v1.0.0** live on Cloudflare: [settle.prataap-one.workers.dev](https://settle.prataap-one.workers.dev)
 
 ## Releases
 
