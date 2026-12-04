@@ -30,7 +30,7 @@ v1 is public and anonymous, and the Worker pays for every model call with Settle
 - Secrets exist only as Cloudflare Worker secrets (`wrangler secret put`) and, locally, in `.dev.vars` (gitignored). List in `07`, Where calls run.
 - Never in source, `wrangler.jsonc` `vars`, `VITE_*` variables, logs, error responses, exports or URLs. The browser has no key to leak.
 - Separate keys per environment (development, staging, production), each with its own OpenRouter credit limit. Rotate on any suspicion; `SESSION_SECRET_PREVIOUS` lets sessions survive a rotation for 24 hours.
-- CI holds one secret, `CLOUDFLARE_API_TOKEN`, scoped to "Workers Scripts: Edit" on this account only, used only by the deploy job on tags.
+- CI holds one deploy secret, `CLOUDFLARE_API_TOKEN`, scoped to "Workers Scripts: Edit" on this account only, used only by the deploy job on tags. The only other CI secrets, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, are read only by the release notification job and grant nothing beyond posting to the maintainer's chat.
 - Checks: gitleaks on every push and pull request; after `pnpm build`, a scan of `dist/` for `sk-or-`, `OPENROUTER`, `JEV_`, `SECRET`; a test that `wrangler.jsonc` `vars` contains none of the secret names.
 
 ## Sessions (Turnstile)
