@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Settle</title>
+    <meta
+      name="description"
+      content="Settle is a local-first decision helper. Talk a hard decision through on the left; watch a live, auditable decision panel add it up on the right. A deterministic engine owns every number."
+    />
+    <meta name="theme-color" content="#0b0f12" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Settle: talk it through, watch it add up" />
+    <meta
+      property="og:description"
+      content="A local-first decision helper that turns a conversation into a clear, auditable decision, with numbers you can trust."
+    />
+    <meta
+      property="og:image"
+      content="https://prataapms.github.io/settle/assets/preview-midnight.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/lexend.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="main.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="wrap nav-row">
+        <a class="brand" href="#top" aria-label="Settle, back to top">
+          <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 8h18" />
+            <path d="M12 8 8 19h8l-4-11" />
+          </svg>
+          <span>Settle</span>
+        </a>
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#panel">The panel</a>
+          <a href="#trust">Trust</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#roadmap">Roadmap</a>
+        </nav>
+        <div class="nav-end">
+          <div class="skins" role="group" aria-label="Page theme">
+            <button
+              type="button"
+              class="skin"
+              data-skin-btn="midnight"
+              aria-label="Midnight theme"
+              title="Midnight"
+            >
+              <span class="sw sw-midnight"></span>
+            </button>
+            <button
+              type="button"
+              class="skin"
+              data-skin-btn="light"
+              aria-label="Light theme"
+              title="Light"
+            >
+              <span class="sw sw-light"></span>
+            </button>
+            <button
+              type="button"
+              class="skin"
+              data-skin-btn="dark"
+              aria-label="Dark theme"
+              title="Dark"
+            >
+              <span class="sw sw-dark"></span>
+            </button>
+            <button
+              type="button"
+              class="skin"
+              data-skin-btn="paper"
+              aria-label="Paper theme"
+              title="Paper"
+            >
+              <span class="sw sw-paper"></span>
+            </button>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/PrataapMS/settle">
+            <svg class="gh" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+            <span>GitHub</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero: the thesis, then the product replaying a real conversation -->
+      <section class="hero" id="top">
+        <div class="wrap">
+          <p class="eyebrow hero-eyebrow">
+            <span class="pulse" aria-hidden="true"></span> Open source · MIT · pre-release
+          </p>
+          <h1 class="hero-title">
+            <span>Talk it through.</span>
+            <span class="soft">Watch it <em>add up.</em></span>
+          </h1>
+          <div class="hero-sub">
+            <p class="lede">
+              Settle turns a conversation about a hard decision into a live, auditable decision
+              panel. You talk in plain words. A deterministic engine computes every score, gate and
+              limit, so a confident tone can never move a number.
+            </p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href="https://github.com/PrataapMS/settle"
+                >Star it on GitHub</a
+              >
+              <a class="btn btn-ghost" href="#start">Run it locally</a>
+            </div>
+            <ul class="facts" aria-label="At a glance">
+              <li>No account</li>
+              <li>Decisions stay in your browser</li>
+              <li>No API keys in the browser</li>
+              <li>Advises, never acts</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="wrap demo-wrap">
+          <figure
+            class="demo"
+            id="demo"
+            aria-label="Settle replaying a decision about renting or buying a house"
+          >
+            <div class="demo-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="demo-title">Rent or buy a house</span>
+              <span class="demo-meta mono" id="demo-meta">v1 · turn 1</span>
+              <button
+                type="button"
+                class="btn btn-ghost btn-xs"
+                id="demo-play"
+                aria-label="Replay the conversation"
+              >
+                Replay
+              </button>
+            </div>
+            <div class="demo-body">
+              <div class="convo" id="convo" aria-live="polite"></div>
+              <div class="panel" id="panel"></div>
+            </div>
+            <noscript
+              ><img
+                src="assets/preview-midnight.png"
+                alt="Settle: the conversation on the left, the live decision panel on the right, comparing renting and buying a house"
+            /></noscript>
+          </figure>
+          <figcaption class="demo-cap">
+            Replaying <span class="mono">fixtures/rent-or-buy</span>, the golden test conversation.
+            Every number on the right is what Settle's engine computes for it, including the message
+            that was <em>not</em> applied.
+          </figcaption>
+        </div>
+      </section>
+
+      <!-- The problem, stated as what gets lost and what Settle keeps -->
+      <section class="section problem">
+        <div class="wrap problem-grid">
+          <h2 class="h2">
+            Big decisions rarely fail for lack of opinions. They fail because the reasoning gets
+            lost.
+          </h2>
+          <dl class="lost">
+            <div class="lost-row">
+              <dt>A number someone guessed</dt>
+              <dd>
+                Every input shows its value, its unit, where it came from and the version it arrived
+                in. Guesses are marked <span class="tag mono">est.</span> until you confirm them.
+              </dd>
+            </div>
+            <div class="lost-row">
+              <dt>A risk nobody checked</dt>
+              <dd>
+                Each option must pass gates you can read, like "all-in cost at most 35% of income".
+                Unknown stays unknown, never quietly green.
+              </dd>
+            </div>
+            <div class="lost-row">
+              <dt>A preference that quietly changed</dt>
+              <dd>
+                Every update is a numbered version, v1, v2, v3, with what changed and why. Step back
+                to any of them, or rewind.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Workflow: a real sequence, so the numbers carry meaning -->
+      <section class="section" id="how">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="eyebrow">How it works</p>
+            <h2 class="h2">From "help me decide" to a decision you can defend.</h2>
+            <p class="sec-lede">
+              One person, one decision, one conversation. Here is what happens between your first
+              message and the moment you act.
+            </p>
+          </header>
+
+          <ol class="flow">
+            <li class="step">
+              <div class="step-text">
+                <span class="step-n mono">01</span>
+                <h3>Describe the decision</h3>
+                <p>
+                  Say it the way you would to a friend. Settle proposes a frame: the options, what
+                  matters and how much, the facts it needs, the formulas it will run and the gates
+                  each option must pass.
+                </p>
+              </div>
+              <div
+                class="step-art frame-art"
+                aria-label="Example frame: five weighted criteria adding up to 100"
+              >
+                <p class="art-label mono">Frame · criteria</p>
+                <ul class="weights">
+                  <li>
+                    <span>Fit with time horizon</span><span class="w-bar"><i class="w25"></i></span
+                    ><span class="mono">25</span>
+                  </li>
+                  <li>
+                    <span>All-in monthly cost</span><span class="w-bar"><i class="w25"></i></span
+                    ><span class="mono">25</span>
+                  </li>
+                  <li>
+                    <span>Liquidity after commitment</span
+                    ><span class="w-bar"><i class="w20"></i></span><span class="mono">20</span>
+                  </li>
+                  <li>
+                    <span>Flexibility to move</span><span class="w-bar"><i class="w15"></i></span
+                    ><span class="mono">15</span>
+                  </li>
+                  <li>
+                    <span>Equity and control</span><span class="w-bar"><i class="w15"></i></span
+                    ><span class="mono">15</span>
+                  </li>
+                </ul>
+                <p class="total mono"><span>Total</span><span class="ok">100 of 100</span></p>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <span class="step-n mono">02</span>
+                <h3>Review the frame before anything is scored</h3>
+                <p>
+                  Rename options, drag weights, change thresholds and decide which facts are
+                  required. Scoring starts only from the frame you accept, and later changes arrive
+                  as a proposal you can accept or dismiss.
+                </p>
+              </div>
+              <div class="step-art" aria-label="Example gate and metric from the frame">
+                <p class="art-label mono">Frame · gates and metrics</p>
+                <div class="kv">
+                  <div>
+                    <span class="k">Affordability</span
+                    ><span class="v">All-in cost ≤ 35% of gross income</span
+                    ><span class="pill pill-prot">Protective</span>
+                  </div>
+                  <div>
+                    <span class="k">Post-close reserve</span
+                    ><span class="v">6+ months of expenses in cash</span
+                    ><span class="pill pill-prot">Protective</span>
+                  </div>
+                  <div>
+                    <span class="k">Price-to-rent</span
+                    ><span class="v">20 or below favours buying</span
+                    ><span class="pill">Advisory</span>
+                  </div>
+                </div>
+                <pre class="code mono">emi = pmt(loan_rate_pct, loan_years, loan_principal)</pre>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <span class="step-n mono">03</span>
+                <h3>Talk it through. Only what matters gets applied.</h3>
+                <p>
+                  Every message gets a turn check first. New facts, a changed preference or a
+                  challenge to the analysis update the decision. "Hmm, okay" doesn't. Vague messages
+                  are logged, the state stays put, and Settle hands back the open questions as
+                  one-tap prompts.
+                </p>
+              </div>
+              <div
+                class="step-art"
+                aria-label="Turn check routes: four that update the decision, three that never do"
+              >
+                <p class="art-label mono">Turn check · routes</p>
+                <div class="routes">
+                  <p class="routes-h">Updates the decision</p>
+                  <div class="chips">
+                    <span class="chip chip-on mono">new_decision</span>
+                    <span class="chip chip-on mono">adds_evidence</span>
+                    <span class="chip chip-on mono">changes_preference</span>
+                    <span class="chip chip-on mono">challenges_analysis</span>
+                  </div>
+                  <p class="routes-h">Never changes state</p>
+                  <div class="chips">
+                    <span class="chip mono">meta</span>
+                    <span class="chip mono">too_vague</span>
+                    <span class="chip mono">off_topic</span>
+                  </div>
+                </div>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <span class="step-n mono">04</span>
+                <h3>The model judges. The engine does the maths.</h3>
+                <p>
+                  The AI proposes judgements and facts as structured data. They are validated
+                  against strict schemas and invariants. Then the engine in your browser computes
+                  every total, metric, gate and limit from the inputs you gave.
+                </p>
+              </div>
+              <div class="step-art" aria-label="Engine output for the rent or buy example">
+                <p class="art-label mono">Engine · v3</p>
+                <dl class="calc">
+                  <div>
+                    <dt>Loan amount</dt>
+                    <dd class="mono">₹88,00,000</dd>
+                  </div>
+                  <div>
+                    <dt>Monthly instalment</dt>
+                    <dd class="mono">₹76,368</dd>
+                  </div>
+                  <div>
+                    <dt>All-in monthly cost</dt>
+                    <dd class="mono">₹82,368</dd>
+                  </div>
+                  <div>
+                    <dt>Share of gross income</dt>
+                    <dd class="mono">22.9% <span class="st st-pass">Pass ≤ 35%</span></dd>
+                  </div>
+                  <div>
+                    <dt>Price-to-rent</dt>
+                    <dd class="mono">21.8 <span class="st st-fail">Fail ≤ 20</span></dd>
+                  </div>
+                </dl>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <span class="step-n mono">05</span>
+                <h3>See exactly what changed</h3>
+                <p>
+                  Each decision turn produces a new version. The panel shows deltas in words, the
+                  belief it replaced, and a trajectory across the whole thread. Step back to any
+                  version to see the state as it was.
+                </p>
+              </div>
+              <div class="step-art" aria-label="Trajectory across three versions">
+                <p class="art-label mono">Trajectory</p>
+                <div class="table-scroll">
+                  <table class="traj mono">
+                    <thead>
+                      <tr>
+                        <th scope="col">v</th>
+                        <th scope="col">Conf.</th>
+                        <th scope="col">Risk</th>
+                        <th scope="col">Rent</th>
+                        <th scope="col">Buy</th>
+                        <th scope="col">Ceiling</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>1</td>
+                        <td>18</td>
+                        <td>68</td>
+                        <td>76</td>
+                        <td>54</td>
+                        <td>Recommend</td>
+                      </tr>
+                      <tr>
+                        <td>2</td>
+                        <td>48</td>
+                        <td>62</td>
+                        <td>76</td>
+                        <td>58</td>
+                        <td>Recommend</td>
+                      </tr>
+                      <tr class="sel">
+                        <td>3</td>
+                        <td>74</td>
+                        <td>44</td>
+                        <td>81</td>
+                        <td>67</td>
+                        <td>Prepare</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <span class="step-n mono">06</span>
+                <h3>Grade the predictions</h3>
+                <p>
+                  Each turn makes one falsifiable prediction with a check date. When it comes due,
+                  you mark whether it held. Only you grade, so the calibration figure in the panel
+                  is earned, not claimed.
+                </p>
+              </div>
+              <div class="step-art" aria-label="A prediction waiting to be graded">
+                <p class="art-label mono">Prediction · made in v3 · check in 72 h</p>
+                <p class="quote">
+                  "Ten-year registration data for this micro-market will show yearly growth below
+                  the figure brokers quote."
+                </p>
+                <div class="grade">
+                  <span class="g-btn">Held</span><span class="g-btn">Did not hold</span
+                  ><span class="g-btn">Too early</span>
+                </div>
+              </div>
+            </li>
+
+            <li class="step">
+              <div class="step-text">
+                <span class="step-n mono">07</span>
+                <h3>You decide. Settle never acts.</h3>
+                <p>
+                  The engine sets an action ceiling from evidence, risk and calibration. Below it,
+                  Settle can recommend, simulate and help you prepare. Anything that commits money
+                  or signs something is always yours.
+                </p>
+              </div>
+              <div class="step-art" aria-label="Clearance ladder with the ceiling at Prepare">
+                <p class="art-label mono">Clearance · ceiling: prepare</p>
+                <ol class="ladder">
+                  <li class="on"><span>Observe</span></li>
+                  <li class="on"><span>Recommend</span></li>
+                  <li class="on"><span>Simulate</span></li>
+                  <li class="on ceil"><span>Prepare</span><em class="mono">ceiling</em></li>
+                  <li class="you"><span>Request warrant</span><em class="mono">you decide</em></li>
+                </ol>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- The panel: every section of the live decision panel -->
+      <section class="section alt" id="panel">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="eyebrow">The decision panel</p>
+            <h2 class="h2">Scannable in seconds. Deep when you need it.</h2>
+            <p class="sec-lede">
+              A headline direction and four score tiles on top. Underneath, every part of the
+              reasoning in its own section, so you can check any claim against what it rests on.
+            </p>
+          </header>
+
+          <div class="feat-hero">
+            <article class="feat feat-matrix">
+              <div class="feat-copy">
+                <h3>Decision matrix</h3>
+                <p>
+                  Weighted criteria, a 1 to 5 score per option with its basis, change tags after
+                  each turn and an <span class="tag mono">est.</span> mark wherever a score rests on
+                  an assumption.
+                </p>
+              </div>
+              <div class="table-scroll">
+                <table class="matrix">
+                  <thead>
+                    <tr>
+                      <th scope="col">Criterion</th>
+                      <th scope="col" class="num">Wt</th>
+                      <th scope="col"><span class="opt opt-a"></span>Rent</th>
+                      <th scope="col"><span class="opt opt-b"></span>Buy</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Fit with time horizon</th>
+                      <td class="num mono">25</td>
+                      <td><span class="dots5 a d4"></span><span class="mono">4/5</span></td>
+                      <td>
+                        <span class="dots5 b d4"></span><span class="mono">4/5</span>
+                        <span class="chg mono">+2</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">All-in monthly cost</th>
+                      <td class="num mono">25</td>
+                      <td>
+                        <span class="dots5 a d4"></span><span class="mono">4/5</span>
+                        <span class="chg mono">+1</span>
+                      </td>
+                      <td>
+                        <span class="dots5 b d2"></span><span class="mono">2/5</span>
+                        <span class="chg dn mono">−1</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Liquidity after commitment</th>
+                      <td class="num mono">20</td>
+                      <td><span class="dots5 a d5"></span><span class="mono">5/5</span></td>
+                      <td>
+                        <span class="dots5 b d4"></span><span class="mono">4/5</span>
+                        <span class="chg mono">+1</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Flexibility to move</th>
+                      <td class="num mono">15</td>
+                      <td><span class="dots5 a d5"></span><span class="mono">5/5</span></td>
+                      <td><span class="dots5 b d2"></span><span class="mono">2/5</span></td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Equity and control</th>
+                      <td class="num mono">15</td>
+                      <td><span class="dots5 a d2"></span><span class="mono">2/5</span></td>
+                      <td><span class="dots5 b d5"></span><span class="mono">5/5</span></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Weighted score</th>
+                      <td></td>
+                      <td class="mono strong">81 <span class="chg">+5</span></td>
+                      <td class="mono strong">67 <span class="chg">+9</span></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </article>
+
+            <article class="feat feat-gates">
+              <div class="feat-copy">
+                <h3>Gates and the action ceiling</h3>
+                <p>
+                  Pass, partial, fail or unknown, each with an icon and a word, never colour alone.
+                  Protective gates hold the ceiling down until they pass.
+                </p>
+              </div>
+              <ul class="gates-list">
+                <li>
+                  <span class="st st-pass">✓ Pass</span><span>Stay horizon</span
+                  ><span class="mono val">7 years</span>
+                </li>
+                <li>
+                  <span class="st st-pass">✓ Pass</span><span>Affordability</span
+                  ><span class="mono val">22.9%</span>
+                </li>
+                <li>
+                  <span class="st st-pass">✓ Pass</span><span>Post-close reserve</span
+                  ><span class="mono val">8 months</span>
+                </li>
+                <li>
+                  <span class="st st-fail">✕ Fail</span
+                  ><span>Price-to-rent <span class="pill">Advisory</span></span
+                  ><span class="mono val">21.8</span>
+                </li>
+              </ul>
+            </article>
+          </div>
+
+          <dl class="feat-list">
+            <div>
+              <dt>Direction</dt>
+              <dd>
+                One headline you can act on, the load-bearing claim behind it and the version since
+                which that belief has held.
+              </dd>
+            </div>
+            <div>
+              <dt>Four score tiles</dt>
+              <dd>
+                Confidence, risk, evidence strength and protective gates, each with a delta in
+                words, like "Up 26 pts vs v2".
+              </dd>
+            </div>
+            <div>
+              <dt>Needs answers</dt>
+              <dd>
+                The facts still missing, as numbered questions. One tap drops a question into the
+                composer.
+              </dd>
+            </div>
+            <div>
+              <dt>What changed this turn</dt>
+              <dd>
+                The belief it replaced, struck through, a before-and-after table and what was
+                observed versus inferred.
+              </dd>
+            </div>
+            <div>
+              <dt>Next 72 hours</dt>
+              <dd>
+                Concrete steps with checkboxes that persist per version, plus what would sharpen the
+                analysis.
+              </dd>
+            </div>
+            <div>
+              <dt>Stress tests</dt>
+              <dd>
+                Adversarial, falsifiability and reality checks: the failure mode, break conditions
+                and what would change the call.
+              </dd>
+            </div>
+            <div>
+              <dt>Flourishing</dt>
+              <dd>
+                A short look at long-term wellbeing, so a good spreadsheet answer doesn't crowd out
+                a good life.
+              </dd>
+            </div>
+            <div>
+              <dt>Predictions and calibration</dt>
+              <dd>
+                One prediction per turn, graded by you. Calibration is held divided by resolved,
+                shown in plain numbers.
+              </dd>
+            </div>
+            <div>
+              <dt>Decision state</dt>
+              <dd>
+                Every input with its source and version, the belief history, and a hash chain status
+                you can verify.
+              </dd>
+            </div>
+            <div>
+              <dt>Copy and export</dt>
+              <dd>
+                Formatted copy for Docs, Notion or email, Markdown, JSON, or the whole decision as
+                one verified file.
+              </dd>
+            </div>
+          </dl>
+
+          <div class="around">
+            <h3 class="h3">Around the panel</h3>
+            <ul class="around-grid">
+              <li>
+                <strong>Four themes, two densities.</strong> Midnight, Light, Dark and Paper. Try
+                them with the swatches at the top of this page.
+              </li>
+              <li>
+                <strong>Works on a phone.</strong> Side by side on desktop, a Conversation and
+                Decision switch on narrow screens.
+              </li>
+              <li>
+                <strong>Installable and offline.</strong> Open and export your decisions without a
+                connection.
+              </li>
+              <li>
+                <strong>Keyboard first, WCAG 2.2 AA.</strong> Checked with axe in all four themes,
+                on desktop and phone.
+              </li>
+              <li>
+                <strong>Slash commands.</strong> <span class="mono">/transparency</span> and friends
+                answer from the state without changing it.
+              </li>
+              <li>
+                <strong>Rewind.</strong> Go back to any version and continue from there, without
+                losing history.
+              </li>
+            </ul>
+          </div>
+
+          <div class="shots">
+            <figure class="shot shot-wide">
+              <img
+                src="assets/preview-light.png"
+                alt="Settle in the Light theme: conversation on the left, decision panel on the right"
+                loading="lazy"
+                width="1600"
+                height="1000"
+              />
+              <figcaption>Light theme</figcaption>
+            </figure>
+            <figure class="shot shot-phone">
+              <img
+                src="assets/preview-phone.png"
+                alt="Settle's decision panel on a phone"
+                loading="lazy"
+                width="780"
+                height="1688"
+              />
+              <figcaption>Phone layout</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Trust: the turn pipeline and why the numbers hold -->
+      <section class="section" id="trust">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="eyebrow">Numbers you can trust</p>
+            <h2 class="h2">A confident tone can never raise a score.</h2>
+            <p class="sec-lede">
+              The model is good at judgement and bad at arithmetic it can't show. So Settle splits
+              the job. This is one turn, end to end.
+            </p>
+          </header>
+
+          <div class="pipe-scroll">
+            <ol class="pipe" aria-label="The path of one message">
+              <li>
+                <span class="where mono">You</span><strong>Your message</strong
+                ><span>Plain words, any length.</span>
+              </li>
+              <li>
+                <span class="where mono">Server</span><strong>Turn check</strong
+                ><span>Does it move the decision? Route and confidence.</span>
+              </li>
+              <li>
+                <span class="where mono">Model</span><strong>Reasoning</strong
+                ><span>Proposes judgements and facts as structured data.</span>
+              </li>
+              <li>
+                <span class="where mono">Server</span><strong>Validation</strong
+                ><span>Strict schemas, then invariants. One repair, at most.</span>
+              </li>
+              <li>
+                <span class="where mono">Browser</span><strong>Engine</strong
+                ><span>Computes every number from your inputs.</span>
+              </li>
+              <li>
+                <span class="where mono">Browser</span><strong>Append-only log</strong
+                ><span>Hash-chained. Past entries never change.</span>
+              </li>
+              <li class="pipe-end">
+                <span class="where mono">Browser</span><strong>Panel v+1</strong
+                ><span>With what changed and why.</span>
+              </li>
+            </ol>
+          </div>
+          <p class="pipe-branch">
+            <span class="st st-unk">Not applied</span> Vague, off-topic and meta messages stop at
+            the turn check. A failed validation leaves the previous version intact.
+          </p>
+
+          <div class="trust-grid">
+            <div class="trust-item">
+              <h3>A pure engine</h3>
+              <p>
+                Plain TypeScript with no network, no clock and no randomness. Times and ids come in
+                as arguments, so the same log always gives the same state.
+              </p>
+            </div>
+            <div class="trust-item">
+              <h3>Golden fixtures are the spec</h3>
+              <p>
+                An independent reference engine in Python produced the expected states. The app's
+                engine must match them exactly, as canonical JSON, on every change.
+              </p>
+            </div>
+            <div class="trust-item">
+              <h3>Tamper-evident history</h3>
+              <p>
+                Every entry is chained with SHA-256. Importing a decision file replays the log and
+                verifies the chain before it opens.
+              </p>
+              <p class="hash mono" aria-label="Example log head hash">
+                <span>log head</span> e8318f61ac74005c…5d76525a
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy and security -->
+      <section class="section alt" id="privacy">
+        <div class="wrap privacy">
+          <header class="sec-head">
+            <p class="eyebrow">Privacy and security</p>
+            <h2 class="h2">Private by default. Nothing in your browser worth stealing.</h2>
+          </header>
+          <ul class="priv">
+            <li>
+              <h3>No account</h3>
+              <p>
+                Your decisions live in your browser's own storage. Export one file to keep or move
+                it.
+              </p>
+            </li>
+            <li>
+              <h3>No keys in the browser</h3>
+              <p>The page talks only to its own server. Model keys stay server-side as secrets.</p>
+            </li>
+            <li>
+              <h3>No message text kept</h3>
+              <p>
+                The server never stores or logs what you write. Requests go only to providers that
+                don't train on your data.
+              </p>
+            </li>
+            <li>
+              <h3>Not an open AI proxy</h3>
+              <p>
+                Prompts, schemas, models and token limits are fixed on the server. Your browser
+                sends data, never instructions.
+              </p>
+            </li>
+            <li>
+              <h3>Hard limits on spend</h3>
+              <p>
+                An invisible bot check, per-session and per-IP rate limits, daily allowances and a
+                global spend cap.
+              </p>
+            </li>
+            <li>
+              <h3>Hardened page</h3>
+              <p>
+                A strict Content Security Policy with Trusted Types, no trackers, and model text
+                rendered as plain text.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Who it helps -->
+      <section class="section" id="who">
+        <div class="wrap who">
+          <header class="sec-head">
+            <p class="eyebrow">Who it's for</p>
+            <h2 class="h2">For the decisions that keep you up at night.</h2>
+            <p class="sec-lede">
+              Personal and work decisions with real stakes, by people happy to type a few sentences.
+              Start with whatever is on your mind.
+            </p>
+          </header>
+          <ul class="starters">
+            <li>
+              <span class="cat mono">Housing</span>"Rent or buy a flat in Pune, if we'd stay at
+              least seven years?"
+            </li>
+            <li>
+              <span class="cat mono">Career</span>"Take the offer in Bengaluru, or stay remote at a
+              lower salary?"
+            </li>
+            <li>
+              <span class="cat mono">Purchase</span>"Repair the eight-year-old car, or replace it
+              this year?"
+            </li>
+            <li>
+              <span class="cat mono">Technical</span>"Postgres or DynamoDB for the new orders
+              service?"
+            </li>
+            <li>
+              <span class="cat mono">Education</span>"Go back for a master's at 32, or learn on the
+              job?"
+            </li>
+            <li>
+              <span class="cat mono">Team</span>"Hire a senior now, or two juniors next quarter?"
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Roadmap -->
+      <section class="section alt" id="roadmap">
+        <div class="wrap">
+          <header class="sec-head">
+            <p class="eyebrow">Roadmap</p>
+            <h2 class="h2">Built in phases, in the open.</h2>
+            <p class="sec-lede">
+              The engine, local storage, the full app and live AI are done. Evals and polish are
+              under way, then a security review and v1.0.0.
+            </p>
+          </header>
+          <ol class="phases">
+            <li class="done">
+              <span class="ph mono">P1</span><strong>Decision engine</strong
+              ><span class="ps">Done</span>
+            </li>
+            <li class="done">
+              <span class="ph mono">P2</span><strong>Your data, on your device</strong
+              ><span class="ps">Done</span>
+            </li>
+            <li class="done">
+              <span class="ph mono">P3</span><strong>The full app</strong
+              ><span class="ps">Done</span>
+            </li>
+            <li class="done">
+              <span class="ph mono">P4</span><strong>Live AI</strong><span class="ps">Done</span>
+            </li>
+            <li class="now">
+              <span class="ph mono">P6</span><strong>Evals and polish</strong
+              ><span class="ps">In progress</span>
+            </li>
+            <li>
+              <span class="ph mono">P5</span><strong>Faster turn checks</strong
+              ><span class="ps">Planned</span>
+            </li>
+            <li>
+              <span class="ph mono">P7</span><strong>Security review and v1.0.0</strong
+              ><span class="ps">Planned</span>
+            </li>
+          </ol>
+          <p class="more">
+            <a href="https://github.com/PrataapMS/settle/blob/main/ROADMAP.md"
+              >Read the full roadmap</a
+            >
+          </p>
+        </div>
+      </section>
+
+      <!-- Get started -->
+      <section class="section start" id="start">
+        <div class="wrap start-grid">
+          <div>
+            <p class="eyebrow">Get started</p>
+            <h2 class="h2">Run it in a minute. No keys needed.</h2>
+            <p class="sec-lede">
+              Mock mode replays scripted model replies, so you can try the whole app without an
+              account or an API key. You need Node 24 or later and pnpm through Corepack.
+            </p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href="https://github.com/PrataapMS/settle"
+                >View the repository</a
+              >
+              <a
+                class="btn btn-ghost"
+                href="https://github.com/PrataapMS/settle/blob/main/CONTRIBUTING.md"
+                >Contribute</a
+              >
+            </div>
+          </div>
+          <div class="term">
+            <div class="term-bar">
+              <span class="mono">Terminal</span>
+              <button type="button" class="btn btn-ghost btn-xs" id="copy-cmd">Copy</button>
+            </div>
+            <pre
+              class="mono"
+              id="cmd"
+            ><span class="pr">$</span> git clone https://github.com/PrataapMS/settle.git
+<span class="pr">$</span> cd settle
+<span class="pr">$</span> pnpm install
+<span class="pr">$</span> pnpm dev:mock</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <a class="brand" href="#top" aria-label="Settle, back to top">
+          <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 8h18" />
+            <path d="M12 8 8 19h8l-4-11" />
+          </svg>
+          <span>Settle</span>
+        </a>
+        <p>MIT licensed. Made for the decisions that keep you up at night.</p>
+        <nav class="foot-links" aria-label="Project links">
+          <a href="https://github.com/PrataapMS/settle">GitHub</a>
+          <a href="https://github.com/PrataapMS/settle/tree/main/docs">Docs</a>
+          <a href="https://github.com/PrataapMS/settle/blob/main/SECURITY.md">Security</a>
+          <a href="https://github.com/PrataapMS/settle/releases">Releases</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

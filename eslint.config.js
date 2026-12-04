@@ -76,6 +76,26 @@ export default defineConfig([
     },
   },
   {
+    // The static GitHub Pages site: plain browser script, no build step.
+    files: ['site/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: Object.fromEntries(
+        [
+          'window',
+          'document',
+          'navigator',
+          'localStorage',
+          'performance',
+          'requestAnimationFrame',
+          'setTimeout',
+          'IntersectionObserver',
+          'Node',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
     rules: {
