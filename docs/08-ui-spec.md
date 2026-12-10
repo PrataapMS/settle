@@ -21,7 +21,7 @@ The approved prototype is on the design canvas (link in `design/README.md`); its
 
 ## shadcn components used
 
-`button`, `textarea`, `badge`, `card`, `accordion`, `table`, `progress`, `toggle-group`, `checkbox`, `switch`, `separator`, `scroll-area`, `resizable`, `sheet`, `dialog`, `alert`, `alert-dialog`, `tooltip`, `dropdown-menu`, `sonner` (toasts), `skeleton`, `slider` (frame weights), `input`, `label`, `tabs` (export Markdown/JSON). Icons: lucide-react.
+`button`, `textarea`, `badge`, `card`, `accordion`, `table`, `progress`, `toggle-group`, `checkbox`, `switch`, `separator`, `scroll-area`, `resizable`, `sheet`, `dialog`, `alert`, `alert-dialog`, `tooltip`, `dropdown-menu`, `skeleton`, `slider` (frame weights), `input`, `label`, `tabs` (export Markdown/JSON). Toasts are Settle's own `toast` component, not a toast library (docs/10). Icons: lucide-react.
 
 ## Conversation column
 

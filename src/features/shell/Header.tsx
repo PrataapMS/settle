@@ -1,5 +1,5 @@
 import { CopyIcon, MoreHorizontalIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/ui/toast'
 import { SettleMark } from '@/components/Logo'
 import { Button } from '@/components/ui/button'
 import {
