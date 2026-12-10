@@ -32,7 +32,7 @@ Settle runs as one Cloudflare Worker with static assets on the free plan. This d
     "ENVIRONMENT": "production",
     "TURNSTILE_SITE_KEY": "<public site key>",
     "MODEL_ALLOWLIST": "google/gemini-3.8-flash",
-    "LIMITS": "{\"session_daily_calls\":10,\"session_daily_aux_calls\":25,\"session_daily_usd\":0.4,\"ip_daily_usd\":2,\"global_daily_usd\":0.65,\"global_monthly_usd\":20}"
+    "LIMITS": "{\"session_daily_calls\":10,\"session_daily_aux_calls\":25,\"session_daily_usd\":0.4,\"ip_daily_usd\":2,\"ip_daily_share\":0.7,\"global_daily_usd\":0.65,\"global_monthly_usd\":20}"
   },
   "durable_objects": { "bindings": [ { "name": "QUOTA", "class_name": "QuotaDO" }, { "name": "BUDGET", "class_name": "BudgetDO" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": ["QuotaDO", "BudgetDO"] } ],

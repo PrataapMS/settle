@@ -15,6 +15,7 @@ const MOCK_LIMITS = {
   session_daily_aux_calls: 100,
   session_daily_usd: 0.75,
   ip_daily_usd: 2,
+  ip_daily_share: 0.7,
   global_daily_usd: 5,
   global_monthly_usd: 25,
 }
