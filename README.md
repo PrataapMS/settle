@@ -128,7 +128,7 @@ pnpm dev
 
 Open http://localhost:5173.
 
-> **Project status:** Settle is being built phase by phase (see the [roadmap](ROADMAP.md)). Today the Worker serves a theme preview page plus `/api/health` and `/api/config`; use `pnpm dev:mock` until the model endpoints land.
+> **Project status:** Settle is live (see the [roadmap](ROADMAP.md)). `pnpm dev` needs an OpenRouter key in `.dev.vars`; `pnpm dev:mock` runs the whole app against scripted models with no keys at all.
 
 ### Live mode
 
@@ -169,7 +169,7 @@ Start with [docs/README.md](docs/README.md) for a guided index.
 
 ## Roadmap
 
-Settle is built in phases, from the core engine up to a public release. **v1.0.0 is live** at [settle.prataap-one.workers.dev](https://settle.prataap-one.workers.dev). Next, in v1.1: the record guard and the optional intuition check (P5).
+Settle is built in phases, from the core engine up to a public release. **v1.1.0 is live** at [settle.prataap-one.workers.dev](https://settle.prataap-one.workers.dev), with the security hardening below. Still to come: the record guard and the optional intuition check (P5).
 
 | Phase | You get | Status |
 |---|---|---|
@@ -181,6 +181,7 @@ Settle is built in phases, from the core engine up to a public release. **v1.0.0
 | P5 | Faster, cheaper turn checks | 🚧 Turn check done; guard and intuition check in v1.1 |
 | P6 | Scenario evals, offline PWA, polish | ✅ Done |
 | P7 | Security review and **v1.0.0** | ✅ Done |
+| P8 | Hardening after v1.0: violation reports, fair budget share, fewer dependencies | ✅ Done |
 
 See [ROADMAP.md](ROADMAP.md) for the features in each phase, and the [issues](https://github.com/PrataapMS/settle/issues) for what's being worked on now.
 

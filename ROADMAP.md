@@ -73,6 +73,15 @@ Everything works end to end: conversation, decision panel, frame review and loca
 - ✅ A compact phone layout
 - ✅ **v1.0.0** live on Cloudflare: [settle.prataap-one.workers.dev](https://settle.prataap-one.workers.dev)
 
+## P8 · Hardening after v1.0 ✅
+
+Security work found while reviewing what was left after the first release.
+
+- ✅ Content security policy violations reported to Settle's own server, so an attempt to inject a script or a style is visible instead of silent
+- ✅ One address can no longer take the whole day's AI budget and leave everyone else waiting
+- ✅ Toasts are Settle's own component: one dependency fewer, and nothing writes a stylesheet into the page any more
+- ⏳ Removing the last inline-style allowance (it is now needed only while a dialog or sheet is open)
+
 ## Releases
 
 - `v0.x` versions are pre-releases: notes on GitHub, nothing deployed.
