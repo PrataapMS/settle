@@ -35,6 +35,15 @@ export function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(body), { ...init, headers })
 }
 
+// For a request whose answer carries nothing back, such as a policy violation report.
+export function noContentResponse(): Response {
+  const headers = new Headers({ 'Cache-Control': 'no-store' })
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(name, value)
+  }
+  return new Response(null, { status: 204, headers })
+}
+
 // Envelope from docs/02 (Error handling); never carries upstream bodies, stacks or headers.
 export function errorResponse(error: ApiError): Response {
   const { retryAfterS, headers = {} } = error.options

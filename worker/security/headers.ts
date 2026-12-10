@@ -18,10 +18,15 @@ export const CONTENT_SECURITY_POLICY = [
   "require-trusted-types-for 'script'",
   'trusted-types settle-sw',
   'upgrade-insecure-requests',
+  // Both forms: `report-to` is the current one, `report-uri` still carries Safari and older
+  // Chrome. The endpoint is same-origin, so no preflight and no third party sees a report.
+  'report-to csp',
+  'report-uri /api/csp-report',
 ].join('; ')
 
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+  'Reporting-Endpoints': 'csp="/api/csp-report"',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
