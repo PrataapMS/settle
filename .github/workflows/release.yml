@@ -69,6 +69,12 @@ jobs:
           TAG: ${{ github.ref_name }}
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
+          # Re-running a release must not fail on the release it already published: the deploy
+          # job needs this one to succeed before it can ask for approval again.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG is already published; leaving it as it is."
+            exit 0
+          fi
           flags="--generate-notes --verify-tag"
           if [ "$PRERELEASE" = "true" ]; then flags="$flags --prerelease"; fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" $flags

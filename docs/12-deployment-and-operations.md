@@ -75,6 +75,7 @@ Locally, copy `.dev.vars.example` to `.dev.vars` and fill it in. `.dev.vars` is 
 
 - Patch releases (`v1.2.3`) publish a GitHub Release only. Nothing is deployed.
 - A major or minor release deploys production: bump `package.json` to `X.Y.0`, merge, tag `vX.Y.0` on `main`, push the tag. The deploy job waits for the maintainer to approve it in the `production` environment, so no tag deploys by itself.
+- Re-running a release run is safe: the release job leaves an already published release alone and succeeds, so the deploy job can ask for approval again. Use **Re-run failed jobs** where it is offered; **Re-run all jobs** repeats the whole verification too.
 - Two gates have to agree on which tags may deploy: the `if:` in `release.yml` **and** the `production` environment's deployment tag policy (Settings → Environments → production → Deployment branches and tags; currently `v*.*.0`). The environment is checked first, and a tag it does not match fails the deploy job in a couple of seconds with no steps and no approval request. Change both together.
 - Every release posts one Telegram message (`tools/notify-telegram.mjs`): published, live, or the stage that failed, with the commits since the previous tag. On a release that deploys it is sent after the deploy finishes. It needs the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; without them it logs the message and skips, and a send failure never fails the release.
 - Staging deploys are manual, from a maintainer's machine, and never automatic.
