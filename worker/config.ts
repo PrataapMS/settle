@@ -10,6 +10,11 @@ const LimitsSchema = z.strictObject({
   session_daily_aux_calls: z.int().positive(),
   session_daily_usd: z.number().positive(),
   ip_daily_usd: z.number().positive(),
+  // The largest share of the day's budget one address may take, so it can never take it all.
+  // Keep it above session_daily_usd / global_daily_usd, or one session hits the address cap
+  // before its own. Deliberately not enforced here: a config refusal would be a worse outage
+  // than a tight cap when the budget is lowered during an incident (docs/10).
+  ip_daily_share: z.number().positive().max(1),
   global_daily_usd: z.number().positive(),
   global_monthly_usd: z.number().positive(),
 })

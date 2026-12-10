@@ -51,7 +51,7 @@ Four layers, cheapest first. All numbers are `vars` in `wrangler.jsonc` so they 
 |---|---|---|
 | 1. Burst | Workers Rate Limiting binding, keyed by session id, per job | decision and frame turns 6/min, route 20/min, meta 6/min, intuition 6/min |
 | 1. Burst | Same, keyed by IP hash | session minting 5/min; all `/api` calls 60/min |
-| 2. Daily allowance | `QuotaDO` per session and per IP hash, exact and serialised | session: 10 turns (completed frame and decision turns), 25 other calls (route, meta, intuition) and $0.40 a day; IP: $2.00 a day (allows a few people behind one NAT) |
+| 2. Daily allowance | `QuotaDO` per session and per IP hash, exact and serialised | session: 10 turns (completed frame and decision turns), 25 other calls (route, meta, intuition) and $0.40 a day; IP: the lower of $2.00 a day (allows a few people behind one NAT) and `ip_daily_share` of the global day budget (0.7, so $0.455 of $0.65) |
 | 2. Concurrency | `QuotaDO` per session | 1 model call in flight; a second gets 429 |
 | 3. Global budget | `BudgetDO` (single instance) | $0.65 a day and $20 a month across all users; then 503 for everyone until the period resets |
 | 4. Provider | OpenRouter key credit limit (dashboard) | Production key monthly limit set at or just above the global monthly budget |
@@ -59,7 +59,8 @@ Four layers, cheapest first. All numbers are `vars` in `wrangler.jsonc` so they 
 How a call is metered:
 1. Before the call, reserve the worst-case cost (prompt size estimate plus `max_tokens` at the model's listed price) in the session, IP and global meters. If any would exceed its limit, refuse with 429 or 503.
 2. After the call, settle each reservation to the actual `usage.cost` (and to zero if the upstream call failed before generating); a failed or refused call doesn't use one of the day's turns. Only a completed frame or decision turn counts as a turn, so a message the router doesn't apply (off-topic, too vague, a meta question) leaves the turns as they were; its route and meta calls count toward the session's separate daily cap for other calls, which keeps one session from spending the global day on cheap calls. A turn's retries and its one repair call share the turn's reservation: its worst case covers two calls, and it settles to their summed cost. (The session meter allows one call in flight, so a second reservation would refuse the repair.) A reservation that is never settled (the Worker died mid-call) expires after 4 minutes, longer than a turn and its repair at the 90 s deadline.
-3. Refusals carry `Retry-After`; `GET /api/usage` tells the app what's left. (The Rate Limiting binding doesn't report remaining capacity, so there is no `RateLimit` header.)
+3. One IP can never take the whole day: its cap is `min(ip_daily_usd, ip_daily_share × global_daily_usd)`, so at least `1 − ip_daily_share` of the day is left for everyone else. Keep `ip_daily_share × global_daily_usd` above `session_daily_usd`, or a single session meets the IP cap before its own; the config does not refuse that combination, because a 503 for everyone would be worse than a tight cap when the global budget is lowered during an incident.
+4. Refusals carry `Retry-After`; `GET /api/usage` tells the app what's left. (The Rate Limiting binding doesn't report remaining capacity, so there is no `RateLimit` header.)
 
 The Rate Limiting binding counts per Cloudflare location and is eventually consistent, so it only smooths bursts; the Durable Objects are the exact limits. The IP hash is `HMAC(IP_HASH_SECRET, ip + utc_date)`, so it can't be reversed or linked across days.
 

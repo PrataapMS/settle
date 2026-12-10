@@ -1,3 +1,4 @@
+import type { Limits } from '../config'
 import type { RequestContext } from '../context'
 import { ApiError } from '../http'
 import { secondsUntilNextUtcDay, secondsUntilNextUtcMonth, utcDay, utcMonth } from './limits'
@@ -58,7 +59,7 @@ export async function reserveSpend(
     amountUsd,
     nowMs,
     dayKey,
-    maxUsd: config.limits.ip_daily_usd,
+    maxUsd: ipDailyMaxUsd(config.limits),
   })
   if (!ipResult.ok) {
     await release(refused)
@@ -96,6 +97,14 @@ export async function reserveSpend(
       }
     },
   }
+}
+
+/**
+ * One address may spend the lower of its own daily cap and its share of the day's budget, so a
+ * single address can never take the whole day and leave everyone else refused (docs/10).
+ */
+export function ipDailyMaxUsd(limits: Limits): number {
+  return Math.min(limits.ip_daily_usd, limits.ip_daily_share * limits.global_daily_usd)
 }
 
 function quotaExhausted(nowMs: number): ApiError {
