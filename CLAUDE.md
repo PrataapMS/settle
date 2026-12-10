@@ -83,7 +83,7 @@ Stop and ask when a task needs access you don't have (keys, accounts, `needs-acc
 
 ## Releases and deploys
 
-- Production deploys only through `release.yml` on a major tag `vX.0.0`, after approval in the `production` environment. Minor and patch tags publish a GitHub Release only.
+- Production deploys only through `release.yml` on a `vX.Y.0` tag (X ≥ 1), after approval in the `production` environment. Patch tags publish a GitHub Release only.
 - Never create a release tag, approve a deployment or run `wrangler deploy` (staging included) without the user's explicit confirmation in the current session.
 - **Never deploy anything to Netlify** (or any other host) unless the user confirms in the current session.
 - Never push to `main` directly, even though the owner can bypass the ruleset. Every change goes through a PR.
