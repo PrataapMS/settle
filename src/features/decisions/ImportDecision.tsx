@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/components/ui/toast'
 import { Button } from '@/components/ui/button'
 import { repository, settingsStore } from '@/store'
 import { ImportError, type PreparedImport } from '@/store/transfer'

@@ -1,4 +1,4 @@
-import { toast } from 'sonner'
+import { toast } from '@/components/ui/toast'
 import { toContractJson, toHtml, toMarkdown } from '@/core/format'
 import type { VersionView } from '@/core/view'
 

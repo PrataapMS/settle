@@ -39,6 +39,14 @@ test('the app runs under the production CSP without violations', async ({ page }
   expect(await violations(page)).toEqual([])
 })
 
+test('nothing writes a stylesheet into the page on load', async ({ page }) => {
+  await openWithViolationRecorder(page)
+
+  // The policy's one relaxation, style-src-elem 'unsafe-inline', is now needed only while a
+  // dialog or sheet holds the scroll lock. A library that injects CSS on load fails here.
+  expect(await page.locator('style').count()).toBe(0)
+})
+
 for (const theme of THEMES) {
   test(`a toast renders styled in ${theme}`, async ({ page }) => {
     await openWithViolationRecorder(page)
@@ -46,10 +54,10 @@ for (const theme of THEMES) {
 
     await clearLocalData(page)
 
-    const toast = page.locator('[data-sonner-toast]')
+    const toast = page.locator('[data-slot="toast"]')
     await expect(toast).toContainText('Local data cleared')
-    // Sonner's injected stylesheet positions the toaster and paints the toast with --popover.
-    await expect(page.locator('[data-sonner-toaster]')).toHaveCSS('position', 'fixed')
+    // The toaster is positioned and painted by the built stylesheet, not by injected CSS.
+    await expect(page.locator('[data-slot="toaster"]')).toHaveCSS('position', 'fixed')
     const popover = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--popover').trim(),
     )

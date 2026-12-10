@@ -1,6 +1,6 @@
 import { MenuIcon, PlusIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/components/ui/toast'
 import {
   AlertDialog,
   AlertDialogAction,
