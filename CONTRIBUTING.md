@@ -20,7 +20,10 @@ Thanks for helping. Settle is maintained by one person, so small, focused change
    pnpm check:kit   # if you touched the engine, schemas or fixtures
    ```
 
-4. Open a pull request. The title must match one of:
+4. If you changed `wrangler.jsonc` or the `wrangler` version, run `pnpm cf-typegen` and commit
+   `worker/worker-configuration.d.ts`; CI fails when it is out of date. A Dependabot pull request
+   that bumps `wrangler` cannot do this itself, so it is replaced by one that carries both.
+5. Open a pull request. The title must match one of:
 
    | Prefix | Use for |
    |---|---|
@@ -31,7 +34,7 @@ Thanks for helping. Settle is maintained by one person, so small, focused change
 
    Put `Closes #<issue>` in the body and fill in the checklist.
 
-5. CI (lint, typecheck, tests, build, secret scan, CodeQL, dependency review) must be green. PRs are squash-merged, so the PR title becomes the commit on `main`.
+6. CI (lint, typecheck, tests, build, secret scan, CodeQL, dependency review) must be green. PRs are squash-merged, so the PR title becomes the commit on `main`.
 
 ## Rules that keep the numbers trustworthy
 
