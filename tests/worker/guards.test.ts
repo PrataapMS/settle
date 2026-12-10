@@ -14,6 +14,7 @@ const DEFAULT_LIMITS = {
   session_daily_aux_calls: 100,
   session_daily_usd: 0.75,
   ip_daily_usd: 2,
+  ip_daily_share: 0.7,
   global_daily_usd: 5,
   global_monthly_usd: 25,
 }
@@ -151,6 +152,29 @@ describe('withGuards', () => {
     expect(third.status).toBe(429)
     expect((await third.json<ErrorEnvelope>()).error.code).toBe('quota_exhausted')
     expect(stillATurn.status).toBe(200)
+  })
+
+  it("holds one address to its share of the day's budget, across its sessions", async () => {
+    // The share (0.2 of $1) binds well below the address's own $2 cap.
+    const limits = {
+      ...DEFAULT_LIMITS,
+      ip_daily_share: 0.2,
+      global_daily_usd: 1,
+      session_daily_usd: 0.2,
+    }
+    const ip = uniqueIp()
+    const first = await startSession({ ip, env: { LIMITS: limits } })
+    const second = await startSession({ ip, env: { LIMITS: limits } })
+    const elsewhere = await startSession({ env: { LIMITS: limits } })
+
+    const spent = await turn(costs(0.15), { cookie: first, ip, env: { LIMITS: limits } })
+    const sameAddress = await turn(costs(0.08), { cookie: second, ip, env: { LIMITS: limits } })
+    const otherAddress = await turn(costs(0.08), { cookie: elsewhere, env: { LIMITS: limits } })
+
+    expect(spent.status).toBe(200)
+    expect(sameAddress.status).toBe(429)
+    expect((await sameAddress.json<ErrorEnvelope>()).error.code).toBe('quota_exhausted')
+    expect(otherAddress.status).toBe(200)
   })
 
   it('answers every session with 503 once the global daily budget is spent', async () => {
