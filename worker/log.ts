@@ -17,6 +17,9 @@ export interface RequestLogLine {
   cost_usd?: number
   turn_outcome?: 'ok' | 'repaired' | 'failed'
   router_source?: 'jev' | 'model'
+  // A blocked directive and the origin of the blocked URL only: never a path, query or fragment.
+  report_directive?: string
+  report_blocked?: string
   alert?:
     | 'misconfigured'
     | 'internal_error'
@@ -24,6 +27,7 @@ export interface RequestLogLine {
     | 'upstream_auth'
     | 'upstream_rejected'
     | 'upstream_malformed'
+    | 'csp_violation'
 }
 
 export function logRequest(line: RequestLogLine): void {

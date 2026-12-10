@@ -1,9 +1,15 @@
 import { ConfigError, loadConfig } from './config'
 import type { HttpMethod, RouteTable } from './context'
+import { CSP_REPORT_PATH, MAX_REPORT_BYTES, assertReportContentType } from './endpoints/csp-report'
 import { ApiError, REQUEST_ID_HEADER, errorResponse } from './http'
 import { logRequest, type RequestLogLine } from './log'
 import { clientIp, enforceRateLimit, hashIp } from './security/limits'
-import { assertJsonContentType, assertSameOrigin, readJsonBody } from './security/origin'
+import {
+  assertJsonContentType,
+  assertReportOrigin,
+  assertSameOrigin,
+  readJsonBody,
+} from './security/origin'
 
 const API_PREFIX = '/api/'
 const ALLOWED_METHODS: readonly string[] = ['GET', 'POST'] satisfies HttpMethod[]
@@ -16,7 +22,14 @@ async function handleApi(
   nowMs: number,
   logLine: RequestLogLine,
 ): Promise<Response> {
-  assertSameOrigin(request)
+  // Policy violation reports are sent by the browser itself, out of band: no cookie, no Origin
+  // on some engines, and their own media types. Everything else keeps the strict checks.
+  const isReport = endpoint === CSP_REPORT_PATH
+  if (isReport) {
+    assertReportOrigin(request)
+  } else {
+    assertSameOrigin(request)
+  }
   if (!ALLOWED_METHODS.includes(request.method)) {
     throw new ApiError(405, 'method_not_allowed', 'Use GET or POST.', {
       headers: { Allow: ALLOWED_METHODS.join(', ') },
@@ -26,13 +39,20 @@ async function handleApi(
   // Body checks run before routing so every /api path gets the same CSRF and size limits.
   let body: unknown = undefined
   if (request.method === 'POST') {
-    assertJsonContentType(request)
-    body = await readJsonBody(request)
+    if (isReport) {
+      assertReportContentType(request)
+      body = await readJsonBody(request, MAX_REPORT_BYTES)
+    } else {
+      assertJsonContentType(request)
+      body = await readJsonBody(request)
+    }
   }
 
   const config = loadConfig(env)
   const ipHash = await hashIp(config.secrets.ipHashSecret, clientIp(request), nowMs)
-  await enforceRateLimit(env.RL_IP_API, ipHash)
+  // Reports have their own, much tighter limiter, so a flood of them can't use up the
+  // allowance the app's own calls need.
+  if (!isReport) await enforceRateLimit(env.RL_IP_API, ipHash)
 
   const route = routes[endpoint]
   if (!route) {

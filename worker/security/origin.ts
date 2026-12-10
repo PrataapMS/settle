@@ -20,6 +20,24 @@ export function assertSameOrigin(request: Request): void {
   }
 }
 
+/**
+ * Reports are sent by the browser's own reporting agent, which may omit Origin and sends
+ * `Sec-Fetch-Site: none`, so neither can be required. A header that is present and names
+ * another site is still refused, and the endpoint stays POST-only and unauthenticated.
+ */
+export function assertReportOrigin(request: Request): void {
+  const appOrigin = new URL(request.url).origin
+  const origin = request.headers.get('Origin')
+  const fetchSite = request.headers.get('Sec-Fetch-Site')
+
+  if (fetchSite !== null && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    throw new ApiError(403, 'forbidden', 'Cross-site requests are not allowed.')
+  }
+  if (origin !== null && origin !== 'null' && origin !== appOrigin) {
+    throw new ApiError(403, 'forbidden', 'Cross-origin requests are not allowed.')
+  }
+}
+
 export function assertJsonContentType(request: Request): void {
   const mediaType = request.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase()
   if (mediaType !== 'application/json') {

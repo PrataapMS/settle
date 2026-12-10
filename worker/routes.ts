@@ -1,4 +1,5 @@
 import type { RouteTable } from './context'
+import { CSP_REPORT_PATH, postCspReport } from './endpoints/csp-report'
 import { postMeta } from './endpoints/meta'
 import { getHealth, getPublicConfig } from './endpoints/public'
 import { postRoute } from './endpoints/route'
@@ -12,6 +13,7 @@ export const UNGUARDED_ENDPOINTS: readonly string[] = [
   '/api/config',
   '/api/session',
   '/api/usage',
+  CSP_REPORT_PATH,
 ]
 
 export const ROUTES: RouteTable = {
@@ -19,6 +21,7 @@ export const ROUTES: RouteTable = {
   '/api/config': { method: 'GET', handle: getPublicConfig },
   '/api/session': { method: 'POST', handle: createSession },
   '/api/usage': { method: 'GET', handle: getUsage },
+  [CSP_REPORT_PATH]: { method: 'POST', handle: postCspReport },
   '/api/route': { method: 'POST', handle: postRoute },
   '/api/meta': { method: 'POST', handle: postMeta },
   '/api/frame-turn': { method: 'POST', handle: postFrameTurn },

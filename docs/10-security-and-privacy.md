@@ -87,7 +87,8 @@ The Rate Limiting binding counts per Cloudflare location and is eventually consi
 Static assets get these from `public/_headers`; `/api` responses get them from `worker/http.ts`, plus `Cache-Control: no-store`.
 
 ```
-Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types settle-sw; upgrade-insecure-requests
+Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types settle-sw; upgrade-insecure-requests; report-to csp; report-uri /api/csp-report
+Reporting-Endpoints: csp="/api/csp-report"
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
@@ -98,11 +99,12 @@ X-Frame-Options: DENY
 ```
 
 - No `'unsafe-eval'` anywhere and no `'unsafe-inline'` for scripts. shadcn and Tailwind compile to a static stylesheet. The one relaxation is `style-src-elem 'self' 'unsafe-inline'`: Sonner (toasts) and Radix's scroll lock (dialogs, sheets, menus) inject `<style>` elements at runtime. Injected CSS can restyle the page but can't run code or send data, since scripts, `connect-src` and Trusted Types stay locked. Style attributes set from React go through the CSSOM, which the CSP doesn't restrict, so `style-src-attr` stays at the default.
+- Violations are reported to `POST /api/csp-report` (both `report-to`, with the `Reporting-Endpoints` header, and the older `report-uri`, which Safari still uses), so an attempt to inject a script or a style is visible instead of silent. The endpoint is same-origin, so no report reaches a third party. It is unauthenticated, because the browser sends reports out of band with no cookie, and is therefore kept cheap and quiet: 10 reports a minute per IP hash on its own Rate Limiting binding (not the app's), an 8 KB body cap, no session, no model call, no storage, and a 204 with no body. Only the violated directive (checked against a directive-name pattern) and the **origin** of the blocked URL are logged, as `alert=csp_violation`; a path, query or fragment never reaches the logs.
 - One Trusted Types policy, `settle-sw`, exists only to register the service worker; it accepts exactly `/sw.js` and throws for anything else.
 - Trusted Types: check in P0.4 that Turnstile works with it enforced. If it doesn't, ship `require-trusted-types-for` in `Content-Security-Policy-Report-Only` and log the decision in `11`.
 - The whole `.dev` top-level domain is on the browsers' HSTS preload list, so `*.workers.dev` is HTTPS-only from the first visit. A custom domain later needs its own preload submission (`12`).
 - An end-to-end test opens a toast, a dialog and a sheet and fails on any CSP violation, so a new library that needs more than this is caught.
-- Test: a Worker test asserts every header on `/`, on an asset and on an `/api` error.
+- Test: a Worker test asserts every header on `/`, on an asset and on an `/api` error; another covers the report endpoint (both report shapes, a missing Origin, a wrong media type, a cross-origin report, the size cap, the per-address limit, and that nothing but the directive and the blocked origin is logged).
 
 ## Prompt injection
 
