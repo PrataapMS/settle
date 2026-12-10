@@ -3,7 +3,7 @@
 //   node tools/notify-telegram.mjs
 //
 // Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID; without them it prints the message and exits.
-// Reads TAG, VERIFY_RESULT, RELEASE_RESULT, DEPLOY_RESULT, MAJOR, PRERELEASE, SITE_URL, RUN_URL,
+// Reads TAG, VERIFY_RESULT, RELEASE_RESULT, DEPLOY_RESULT, DEPLOYS, PRERELEASE, SITE_URL, RUN_URL,
 // GITHUB_SERVER_URL and GITHUB_REPOSITORY.
 /* global fetch, AbortSignal */
 import { execFileSync } from 'node:child_process'
@@ -43,7 +43,7 @@ function message() {
   const verify = env('VERIFY_RESULT', 'success')
   const release = env('RELEASE_RESULT', 'success')
   const deploy = env('DEPLOY_RESULT', 'skipped')
-  const major = env('MAJOR') === 'true'
+  const deploys = env('DEPLOYS') === 'true'
   const prerelease = env('PRERELEASE') === 'true'
   const runUrl = env('RUN_URL')
   const siteUrl = env('SITE_URL')
@@ -66,12 +66,12 @@ function message() {
 
   let headline = `🏷️ ${name} released${prerelease ? ' (pre-release)' : ''}`
   let status = ''
-  if (major && deploy === 'success') {
+  if (deploys && deploy === 'success') {
     headline = `🚀 ${name} is live`
-  } else if (major) {
+  } else if (deploys) {
     status = `⚠️ Released, but the production deploy ${failed(deploy)}. Production still serves the previous version.`
   } else {
-    status = 'Minor or patch release: nothing was deployed.'
+    status = 'Patch release: nothing was deployed.'
   }
 
   const since = previousTag(tag)
@@ -87,10 +87,10 @@ function message() {
   if (status) lines.push('', status)
 
   const links = []
-  if (siteUrl && major && deploy === 'success') links.push(link(siteUrl, 'Open Settle'))
+  if (siteUrl && deploys && deploy === 'success') links.push(link(siteUrl, 'Open Settle'))
   if (repoUrl) links.push(link(`${repoUrl}/releases/tag/${tag}`, 'Release notes'))
   if (repoUrl && since) links.push(link(`${repoUrl}/compare/${since}...${tag}`, 'Changes'))
-  if (runUrl && major && deploy !== 'success') links.push(link(runUrl, 'Workflow run'))
+  if (runUrl && deploys && deploy !== 'success') links.push(link(runUrl, 'Workflow run'))
   if (links.length) lines.push('', links.join(' · '))
   return lines.join('\n')
 }

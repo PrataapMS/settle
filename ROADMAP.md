@@ -76,7 +76,7 @@ Everything works end to end: conversation, decision panel, frame review and loca
 ## Releases
 
 - `v0.x` versions are pre-releases: notes on GitHub, nothing deployed.
-- A major version (`v1.0.0`, `v2.0.0`, …) is what goes live, after a final manual approval.
-- Minor and patch versions after v1 publish release notes; they go live with the next major version.
+- A major or minor version (`v1.0.0`, `v1.1.0`, `v2.0.0`, …) is what goes live, after a final manual approval.
+- Patch versions publish release notes; they go live with the next minor or major version.
 
 Have an idea that isn't here? [Open an issue](https://github.com/PrataapMS/settle/issues/new/choose).

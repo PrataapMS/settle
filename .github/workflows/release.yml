@@ -1,8 +1,8 @@
 name: Release
 
 # A vX.Y.Z tag that matches package.json creates a GitHub Release.
-# Only a major release (vX.0.0, X >= 1) deploys, and only after approval
-# in the protected `production` environment.
+# A release with no patch part (vX.Y.0, X >= 1) deploys, and only after approval
+# in the protected `production` environment. Patch tags publish notes only.
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      major: ${{ steps.version.outputs.major }}
+      deploys: ${{ steps.version.outputs.deploys }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,7 +37,7 @@ jobs:
             echo "Tag $TAG does not match package.json version $pkg" >&2
             exit 1
           fi
-          if printf '%s' "$TAG" | grep -Eq '^v[1-9][0-9]*\.0\.0$'; then echo "major=true" >> "$GITHUB_OUTPUT"; else echo "major=false" >> "$GITHUB_OUTPUT"; fi
+          if printf '%s' "$TAG" | grep -Eq '^v[1-9][0-9]*\.[0-9]+\.0$'; then echo "deploys=true" >> "$GITHUB_OUTPUT"; else echo "deploys=false" >> "$GITHUB_OUTPUT"; fi
           if printf '%s' "$TAG" | grep -Eq '^v0\.'; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -76,7 +76,7 @@ jobs:
   deploy:
     name: Deploy to production
     needs: [verify, release]
-    if: needs.verify.outputs.major == 'true'
+    if: needs.verify.outputs.deploys == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -104,8 +104,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm exec wrangler deploy
 
-  # One Telegram message per release: published (and for a major, live or failed deploy), or
-  # the stage that failed. Waits for the deploy approval on a major. Never fails the release.
+  # One Telegram message per release: published (and, when it deploys, live or failed deploy),
+  # or the stage that failed. Waits for the deploy approval. Never fails the release.
   notify:
     name: Notify
     needs: [verify, release, deploy]
@@ -129,7 +129,7 @@ jobs:
           VERIFY_RESULT: ${{ needs.verify.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
           DEPLOY_RESULT: ${{ needs.deploy.result }}
-          MAJOR: ${{ needs.verify.outputs.major }}
+          DEPLOYS: ${{ needs.verify.outputs.deploys }}
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
           SITE_URL: https://settle.prataap-one.workers.dev
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
