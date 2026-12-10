@@ -140,7 +140,7 @@ X-Frame-Options: DENY
 - The repository is public. Secret scanning with push protection, Dependabot alerts and security updates, private vulnerability reporting and CodeQL (`codeql.yml`) are on. gitleaks also runs in CI over the full history and in the local pre-commit hook (`12`).
 - Ruleset **Protect main**: changes land through a pull request (squash only, conversations resolved) with every CI and CodeQL check green and the branch up to date; linear history; no force pushes or deletion; CodeQL high-severity alerts block merges. Only the repository owner can bypass.
 - Ruleset **Protect release tags**: only the repository owner can create, move or delete `v*` tags.
-- Environment `production`: the deploy job needs the owner's approval and runs only from `vX.0.0` tags. Cloudflare credentials are environment secrets.
+- Environment `production`: the deploy job needs the owner's approval and runs only from `vX.Y.0` tags. Cloudflare credentials are environment secrets.
 - Actions default to a read-only `GITHUB_TOKEN` and can't approve pull requests. Workflows from first-time contributors' forks need approval to run.
 - `SECURITY.md` explains how to report a vulnerability.
 
